@@ -157,9 +157,8 @@ vec3 lens(vec2 fc, vec4 G, float rad, vec3 base, out float m){
   float key = pow(max(dot(g, normalize(vec2(-.55, .83))), 0.), 2.5);
   float back = pow(max(dot(g, normalize(vec2(.55, -.83))), 0.), 3.);
   float inner = 1. - smoothstep(0., 2.2, abs(d + 4.));
-  col += vec3(.95, .97, 1.) * inner * (key * .55 + back * .22);
   float line = 1. - smoothstep(0., 1.2, abs(d + .7));
-  col = mix(col, vec3(.93, .95, .98), line * (.28 + .55 * key));
+  col = mix(col, vec3(.93, .95, .98), line * (.06 + .3 * key));
   return col;
 }
 

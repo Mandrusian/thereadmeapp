@@ -1,0 +1,87 @@
+import SwiftUI
+
+struct DocumentView: View {
+    @Binding var document: MarkdownDocument
+    let fileURL: URL?
+
+    @AppStorage("fontFamily") private var family: ReadingFont = .sans
+    @AppStorage("fontSize") private var size = 17.0
+    @AppStorage("showOutline") private var showOutline = false
+    @AppStorage("sourceMode") private var sourceMode = false
+
+    @State private var jump: JumpRequest?
+
+    private var theme: Theme {
+        Theme(family: family, size: CGFloat(size), source: sourceMode)
+    }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            MarkdownEditor(text: $document.text, theme: theme, baseURL: fileURL, jump: jump)
+            StatusBar(text: document.text)
+        }
+        .background(Color(nsColor: Palette.background))
+        .inspector(isPresented: $showOutline) {
+            OutlineView(headings: Outline.headings(in: document.text)) { heading in
+                jump = JumpRequest(location: heading.location)
+            }
+            .inspectorColumnWidth(min: 180, ideal: 220, max: 320)
+        }
+        .toolbar {
+            ToolbarItemGroup(placement: .primaryAction) {
+                Picker("Mode", selection: $sourceMode) {
+                    Text("Rendered").tag(false)
+                    Text("Source").tag(true)
+                }
+                .pickerStyle(.segmented)
+                .help("Switch between rendered and source (Command-/)")
+
+                Menu {
+                    Picker("Font", selection: $family) {
+                        ForEach(ReadingFont.allCases) { font in
+                            Text(font.title).tag(font)
+                        }
+                    }
+                    .pickerStyle(.inline)
+                    Divider()
+                    Button("Larger") { size = min(size + 1, 32) }
+                    Button("Smaller") { size = max(size - 1, 11) }
+                    Button("Actual Size") { size = 17 }
+                } label: {
+                    Label("Text", systemImage: "textformat.size")
+                }
+                .help("Font and size")
+
+                Toggle(isOn: $showOutline) {
+                    Label("Outline", systemImage: "list.bullet.indent")
+                }
+                .help("Show or hide the outline")
+            }
+        }
+        .frame(minWidth: 480, minHeight: 360)
+    }
+}
+
+private struct StatusBar: View {
+    let text: String
+
+    var body: some View {
+        let words = text.split(whereSeparator: \.isWhitespace).count
+        let minutes = max(1, Int((Double(words) / 220).rounded(.up)))
+
+        HStack(spacing: 12) {
+            Spacer()
+            if words == 0 {
+                Text("Empty")
+            } else {
+                Text("\(words) words")
+                Text("\(minutes) min read")
+            }
+        }
+        .font(.caption)
+        .monospacedDigit()
+        .foregroundStyle(.secondary)
+        .padding(.horizontal, 16)
+        .frame(height: 24)
+    }
+}

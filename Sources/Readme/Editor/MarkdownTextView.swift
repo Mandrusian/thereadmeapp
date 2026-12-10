@@ -6,6 +6,7 @@ final class MarkdownTextView: NSTextView {
 
     var baseURL: URL?
     var onGeometryChange: (() -> Void)?
+    var onExitEdit: (() -> Void)?
     var maxReadingWidth: CGFloat = 720 {
         didSet { if oldValue != maxReadingWidth { updateInsets() } }
     }
@@ -84,7 +85,11 @@ final class MarkdownTextView: NSTextView {
 
     // MARK: Editing helpers
 
-    private func replace(_ range: NSRange, with string: String) {
+    /// `force` lets read mode toggle a checkbox even though the view is not editable.
+    private func replace(_ range: NSRange, with string: String, force: Bool = false) {
+        let wasEditable = isEditable
+        if force { isEditable = true }
+        defer { isEditable = wasEditable }
         guard shouldChangeText(in: range, replacementString: string) else { return }
         textStorage?.replaceCharacters(in: range, with: string)
         didChangeText()
@@ -218,18 +223,38 @@ final class MarkdownTextView: NSTextView {
 
     // MARK: Mouse
 
+    override func cancelOperation(_ sender: Any?) {
+        let sel = selectedRange()
+        if sel.length > 0 {
+            setSelectedRange(NSRange(location: NSMaxRange(sel), length: 0))
+        } else if isEditable {
+            onExitEdit?()
+        }
+    }
+
+    override func complete(_ sender: Any?) {
+        cancelOperation(sender)
+    }
+
     override func mouseDown(with event: NSEvent) {
         let point = convert(event.locationInWindow, from: nil)
         if event.clickCount == 1, let index = character(at: point), let storage = textStorage {
-            if event.modifierFlags.contains(.command),
-               let url = storage.attribute(.mdURL, at: index, effectiveRange: nil) as? String {
-                open(url)
+            let link = storage.attribute(.mdURL, at: index, effectiveRange: nil) as? String
+            let plain = event.modifierFlags.intersection([.command, .shift, .option, .control]).isEmpty
+            if event.modifierFlags.contains(.command), let link {
+                open(link)
+                return
+            }
+            if !isEditable, plain, let link {
+                // Read mode: a click opens the link, a drag still selects text.
+                super.mouseDown(with: event)
+                if selectedRange().length == 0 { open(link) }
                 return
             }
             if event.modifierFlags.intersection([.command, .shift, .option, .control]).isEmpty {
                 var run = NSRange()
                 if let checked = storage.attribute(.mdCheckbox, at: index, effectiveRange: &run) as? Bool, run.length >= 3 {
-                    replace(NSRange(location: run.location + 1, length: 1), with: checked ? " " : "x")
+                    replace(NSRange(location: run.location + 1, length: 1), with: checked ? " " : "x", force: true)
                     return
                 }
             }
@@ -303,6 +328,7 @@ final class MarkdownTextView: NSTextView {
     @objc func toggleStrike(_ sender: Any?) { toggleWrap("~~") }
 
     private func toggleWrap(_ marker: String) {
+        guard isEditable else { return }
         let ns = string as NSString
         let sel = selectedRange()
         let m = (marker as NSString).length

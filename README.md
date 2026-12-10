@@ -12,7 +12,8 @@ The file on disk stays plain markdown. The rendered look is only text attributes
 - Fenced code blocks with light syntax colours.
 - Task lists you can tick with a click, and Return continues lists and quotes.
 - Images from relative paths and URLs, including badge rows and `<img>` tags in centered html blocks.
-- Outline sidebar, Rendered and Source toggle, sans, serif or mono, zoom, word count.
+- Read, Edit and Source modes. Read mode lets you select text and click links and checkboxes without changing anything.
+- Outline sidebar, sans, serif or mono, zoom, word count.
 - Standard document behaviour from SwiftUI: autosave, versions, tabs, Open Recent.
 
 ## Keys
@@ -23,7 +24,9 @@ The file on disk stays plain markdown. The rendered look is only text attributes
 | Cmd-K | Link, pasting a URL over a selection also makes one |
 | Cmd-1 to Cmd-6, Option-Cmd-0 | Heading level, plain paragraph |
 | Shift-Cmd-L, Option-Cmd-L, Cmd-' | Bullets, tasks, quote |
-| Cmd-/ | Rendered or Source |
+| Shift-Cmd-E | Edit or stop editing |
+| Escape | Clear the selection, then leave edit mode |
+| Cmd-/ | Source |
 | Option-Cmd-O | Outline |
 | Cmd-click | Open a link, `#anchors` jump to the heading |
 

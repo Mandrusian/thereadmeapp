@@ -11,6 +11,8 @@ struct MarkdownEditor: NSViewRepresentable {
     var theme: Theme
     var baseURL: URL?
     var jump: JumpRequest?
+    var editable: Bool
+    var onExitEdit: () -> Void
 
     func makeCoordinator() -> Coordinator {
         Coordinator(self)
@@ -19,6 +21,9 @@ struct MarkdownEditor: NSViewRepresentable {
     func makeNSView(context: Context) -> NSScrollView {
         let textView = MarkdownTextView.make()
         textView.delegate = context.coordinator
+        textView.isEditable = editable
+        textView.isSelectable = true
+        textView.onExitEdit = { [weak coordinator = context.coordinator] in coordinator?.parent.onExitEdit() }
 
         let scroll = NSScrollView()
         scroll.hasVerticalScroller = true
@@ -45,6 +50,9 @@ struct MarkdownEditor: NSViewRepresentable {
             textView.string = text
             textView.setSelectedRange(NSRange(location: min(selection.location, length), length: 0))
             c.isApplying = false
+            c.restyle(force: true)
+        } else if textView.isEditable != editable {
+            textView.isEditable = editable
             c.restyle(force: true)
         } else if c.appliedTheme != theme || c.appliedBase != baseURL {
             c.restyle(force: true)
@@ -115,6 +123,7 @@ struct MarkdownEditor: NSViewRepresentable {
             let active = ns.lineRange(for: selection)
             let theme = parent.theme
 
+            if !force, !tv.isEditable { return }
             if !force, active == lastActive, appliedTheme == theme { return }
 
             isApplying = true
@@ -123,6 +132,7 @@ struct MarkdownEditor: NSViewRepresentable {
             tv.maxReadingWidth = theme.size * (theme.source ? 54 : 42)
             tv.baseURL = parent.baseURL
             styler.theme = theme
+            styler.revealsCaretLine = tv.isEditable
             styler.baseURL = parent.baseURL
             let usable = tv.bounds.width - 2 * tv.textContainerInset.width - 2 * container.lineFragmentPadding
             styler.availableWidth = max(100, usable)

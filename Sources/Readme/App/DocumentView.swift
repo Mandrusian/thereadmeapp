@@ -7,17 +7,18 @@ struct DocumentView: View {
     @AppStorage("fontFamily") private var family: ReadingFont = .sans
     @AppStorage("fontSize") private var size = 17.0
     @AppStorage("showOutline") private var showOutline = false
-    @AppStorage("sourceMode") private var sourceMode = false
+    @AppStorage("viewMode") private var mode: ViewMode = .read
 
     @State private var jump: JumpRequest?
 
     private var theme: Theme {
-        Theme(family: family, size: CGFloat(size), source: sourceMode)
+        Theme(family: family, size: CGFloat(size), source: mode == .source)
     }
 
     var body: some View {
         VStack(spacing: 0) {
-            MarkdownEditor(text: $document.text, theme: theme, baseURL: fileURL, jump: jump)
+            MarkdownEditor(text: $document.text, theme: theme, baseURL: fileURL, jump: jump,
+                           editable: mode.isEditable, onExitEdit: { mode = .read })
             StatusBar(text: document.text)
         }
         .background(Color(nsColor: Palette.background))
@@ -29,12 +30,11 @@ struct DocumentView: View {
         }
         .toolbar {
             ToolbarItemGroup(placement: .primaryAction) {
-                Picker("Mode", selection: $sourceMode) {
-                    Text("Rendered").tag(false)
-                    Text("Source").tag(true)
+                Picker("Mode", selection: $mode) {
+                    ForEach(ViewMode.allCases) { Text($0.title).tag($0) }
                 }
                 .pickerStyle(.segmented)
-                .help("Switch between rendered and source (Command-/)")
+                .help("Read, edit or show source. Escape leaves edit mode.")
 
                 Menu {
                     Picker("Font", selection: $family) {

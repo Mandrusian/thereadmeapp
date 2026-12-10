@@ -8,6 +8,8 @@ final class MarkdownStyler {
     var theme: Theme
     var baseURL: URL?
     var availableWidth: CGFloat = 680
+    /// Off in read mode, so no line shows its markers.
+    var revealsCaretLine = true
 
     private let images: ImageStore
 
@@ -68,7 +70,7 @@ final class MarkdownStyler {
 
         let full = NSRange(location: 0, length: ns.length)
         let caret = NSRange(location: min(selection.location, ns.length), length: min(selection.length, max(0, ns.length - selection.location)))
-        activeLines = ns.lineRange(for: caret)
+        activeLines = revealsCaretLine ? ns.lineRange(for: caret) : NSRange(location: 0, length: 0)
 
         storage.beginEditing()
         storage.setAttributes(bodyAttributes, range: full)

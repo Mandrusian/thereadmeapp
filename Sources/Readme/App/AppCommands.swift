@@ -8,7 +8,7 @@ private func send(_ selector: Selector) {
 
 struct AppCommands: Commands {
     @AppStorage("fontSize") private var fontSize = 17.0
-    @AppStorage("sourceMode") private var sourceMode = false
+    @AppStorage("viewMode") private var mode: ViewMode = .read
     @AppStorage("showOutline") private var showOutline = false
 
     var body: some Commands {
@@ -53,7 +53,9 @@ struct AppCommands: Commands {
 
         CommandGroup(after: .toolbar) {
             Divider()
-            Button(sourceMode ? "Show Rendered" : "Show Source") { sourceMode.toggle() }
+            Button(mode == .edit ? "Stop Editing" : "Edit") { mode = mode == .edit ? .read : .edit }
+                .keyboardShortcut("e", modifiers: [.command, .shift])
+            Button(mode == .source ? "Show Rendered" : "Show Source") { mode = mode == .source ? .edit : .source }
                 .keyboardShortcut("/")
             Button(showOutline ? "Hide Outline" : "Show Outline") { showOutline.toggle() }
                 .keyboardShortcut("o", modifiers: [.command, .option])

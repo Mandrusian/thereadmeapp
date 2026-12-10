@@ -6,36 +6,45 @@
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 
   /* ---------- damped wheel scrolling ---------- */
-  let target = scrollY, cur = scrollY, raf = 0;
+  // One animation loop drives everything, with time-based easing so the glide
+  // feels the same at 60 and 120 Hz. Trackpads already scroll smoothly, so only
+  // mouse-wheel notches are eased.
+  let target = scrollY, cur = scrollY, gliding = false, trackpad = false, trackpadTimer = 0;
+  const SCROLL_TAU = 0.09;
   const maxScroll = () => document.documentElement.scrollHeight - innerHeight;
 
-  function glide() {
-    cur += (target - cur) * 0.1;
-    if (Math.abs(target - cur) < 0.5) cur = target;
+  function stepScroll(dt) {
+    if (!gliding) return;
+    cur += (target - cur) * (1 - Math.exp(-dt / SCROLL_TAU));
+    if (Math.abs(target - cur) < 0.4) { cur = target; gliding = false; }
     scrollTo(0, cur);
-    raf = cur === target ? 0 : requestAnimationFrame(glide);
   }
-  function startGlide() { if (!raf) raf = requestAnimationFrame(glide); }
 
   if (!reduce) {
     addEventListener('wheel', e => {
       if (e.ctrlKey || e.metaKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
       if (e.target.closest && e.target.closest('textarea, .pane, .insp')) return;
+      if (e.deltaMode === 0 && Math.abs(e.deltaY) < 30) trackpad = true;
+      clearTimeout(trackpadTimer);
+      trackpadTimer = setTimeout(() => { trackpad = false; }, 250);
+      if (trackpad) return;
       e.preventDefault();
       const unit = e.deltaMode === 1 ? 32 : e.deltaMode === 2 ? innerHeight : 1;
+      if (!gliding) cur = target = scrollY;
       target = clamp(target + e.deltaY * unit, 0, maxScroll());
-      startGlide();
+      gliding = true;
     }, { passive: false });
     // keyboard, scrollbar drag and anchors scroll natively: take over from there
-    addEventListener('keydown', () => { if (raf) { cancelAnimationFrame(raf); raf = 0; } });
-    addEventListener('scroll', () => { if (!raf) target = cur = scrollY; }, { passive: true });
+    addEventListener('keydown', () => { gliding = false; });
+    addEventListener('scroll', () => { if (!gliding) target = cur = scrollY; }, { passive: true });
     $$('a[href^="#"]').forEach(a => a.addEventListener('click', e => {
       const el = $(a.getAttribute('href'));
       if (!el) return;
       e.preventDefault();
+      cur = scrollY;
       target = clamp(el.getBoundingClientRect().top + scrollY, 0, maxScroll());
       history.replaceState(null, '', a.getAttribute('href'));
-      startGlide();
+      gliding = true;
     }));
   }
 
@@ -124,7 +133,8 @@ void main(){
 
   function size() {
     W = innerWidth; H = innerHeight;
-    const dpr = Math.min(devicePixelRatio || 1, W < 760 ? 1.25 : 1.5);
+    // the art is soft light, so it renders at a fraction of the screen resolution to keep scrolling smooth
+    const dpr = W < 760 ? .8 : .7;
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
     if (hasGL) gl.viewport(0, 0, cv.width, cv.height);
   }
@@ -132,7 +142,7 @@ void main(){
   addEventListener('pointermove', e => { mouse.x = e.clientX / W; mouse.y = e.clientY / H; }, { passive: true });
   size();
 
-  const root = document.documentElement.style, glow = $('.glow');
+  const root = document.documentElement.style;
   function draw(t) {
     if (!hasGL) return;
     gl.uniform2f(U.uRes, cv.width, cv.height);
@@ -163,18 +173,22 @@ void main(){
     });
   }
 
+  let last = 0;
   function loop(t) {
-    const k = reduce ? 1 : .05;
-    mouse.sx += (mouse.x - mouse.sx) * k;
-    mouse.sy += (mouse.y - mouse.sy) * k;
-    sScroll += (scrollY - sScroll) * (reduce ? 1 : .08);
-    draw(t || 0);
+    const dt = Math.min(Math.max((t - last) / 1000, 0.001), 0.05);
+    last = t;
+    stepScroll(dt);
+    const km = reduce ? 1 : 1 - Math.exp(-dt / .25);
+    const ks = reduce ? 1 : 1 - Math.exp(-dt / .18);
+    mouse.sx += (mouse.x - mouse.sx) * km;
+    mouse.sy += (mouse.y - mouse.sy) * km;
+    sScroll += (scrollY - sScroll) * ks;
+    draw(t);
     linked();
-    // chromatic split on big type and a light that trails the pointer
+    // chromatic split on the big type follows the damped pointer
     const dx = (mouse.sx - .5) * 2, dy = (mouse.sy - .5) * 2;
     root.setProperty('--cx', (dx * 7 + 3).toFixed(2) + 'px');
     root.setProperty('--cy', (dy * 4).toFixed(2) + 'px');
-    if (glow) glow.style.transform = `translate3d(${(mouse.sx * W).toFixed(1)}px,${(mouse.sy * H).toFixed(1)}px,0)`;
     cv.style.opacity = clamp(1 - sScroll / H * .34, .5, 1).toFixed(3);
     requestAnimationFrame(loop);
   }

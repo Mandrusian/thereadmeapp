@@ -248,9 +248,6 @@ footer a { text-decoration: none; } footer a:hover { color: var(--text); }
 }
 
 /* pointer light and fallback */
-.glow { position: fixed; left: 0; top: 0; width: 520px; height: 520px; margin: -260px 0 0 -260px; z-index: 2; pointer-events: none; mix-blend-mode: screen;
-  background: radial-gradient(closest-side, rgba(106, 83, 255, .16), rgba(185, 185, 249, .04) 55%, transparent); will-change: transform; }
-@media (hover: none) { .glow { display: none; } }
 .no-gl #prism { display: none; }
 .no-gl body { background: radial-gradient(60% 50% at 70% 25%, rgba(83, 58, 253, .5), transparent), conic-gradient(from 210deg at 30% 90%, #ff2b2b, #ffe600, #00d0ff, #533afd, #ff00b8, #ff2b2b) fixed, var(--bg); }
 .keys > div, .list li { border-color: rgba(185, 185, 249, .16); }

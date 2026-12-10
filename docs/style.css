@@ -38,12 +38,14 @@ main, footer, .nav { position: relative; z-index: 1; }
 
 /* nav */
 .nav {
-  position: fixed; top: 0; left: 0; right: 0;
+  position: fixed; top: 12px; left: 50%; transform: translateX(-50%);
+  width: min(calc(var(--max) + var(--pad) * 2 - 24px), calc(100% - 24px));
   display: flex; align-items: center; justify-content: space-between;
-  padding: 18px var(--pad);
+  padding: 9px 10px 9px 22px; border-radius: 9999px;
   z-index: 5;
-  background: linear-gradient(var(--bg) 0%, rgba(5, 11, 22, 0) 100%);
 }
+/* blur what scrolls under the bar, but keep the glass rim crisp */
+.nav::before { content: ''; position: absolute; inset: 3px; border-radius: inherit; backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); z-index: -1; pointer-events: none; }
 .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; font-weight: 400; font-size: 16px; }
 .brand svg { width: 26px; height: 26px; border-radius: 4px; }
 .nav nav { display: flex; align-items: center; gap: clamp(14px, 2.4vw, 30px); font-size: 14px; font-weight: 400; }
@@ -136,7 +138,7 @@ kbd { font-size: 12px; color: var(--text); background: var(--bg-2); border: 1px 
 /* download */
 .download .head { max-width: 680px; }
 .build { margin-top: 56px; max-width: 760px; }
-.build pre { margin: 12px 0 0; padding: 24px 28px; background: rgba(8, 16, 32, .42); backdrop-filter: blur(22px) saturate(1.5); -webkit-backdrop-filter: blur(22px) saturate(1.5); border: 1px solid rgba(185, 185, 249, .2); border-radius: 22px; overflow-x: auto; font-size: 14px; line-height: 1.7; }
+.build pre { margin: 12px 0 0; padding: 24px 28px; background: transparent; text-shadow: 0 1px 2px rgba(0, 0, 0, .5); border-radius: 28px; overflow-x: auto; font-size: 14px; line-height: 1.7; }
 
 footer { display: flex; gap: 28px; align-items: center; padding: 40px var(--pad) 56px; border-top: 1px solid var(--line); font-size: 14px; color: var(--dim); background: var(--bg); }
 footer span { margin-right: auto; color: var(--text); font-weight: 400; }
@@ -161,6 +163,7 @@ footer a { text-decoration: none; } footer a:hover { color: var(--text); }
 
 /* pointer light and fallback */
 .no-gl #prism { display: none; }
+.no-gl .nav, .no-gl .build pre { background: rgba(8, 16, 32, .55); backdrop-filter: blur(22px) saturate(1.5); -webkit-backdrop-filter: blur(22px) saturate(1.5); border: 1px solid rgba(255, 255, 255, .22); }
 .no-gl body { background: radial-gradient(60% 50% at 70% 25%, rgba(83, 58, 253, .5), transparent), conic-gradient(from 210deg at 30% 90%, #ff2b2b, #ffe600, #00d0ff, #533afd, #ff00b8, #ff2b2b) fixed, var(--bg); }
 .keys > div, .list li { border-color: rgba(185, 185, 249, .16); }
 kbd { background: rgba(185, 185, 249, .08); border-color: rgba(185, 185, 249, .25); border-radius: 8px; }

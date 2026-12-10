@@ -56,6 +56,8 @@
   const FRAG = `
 precision highp float;
 uniform vec2 uRes; uniform float uTime; uniform vec2 uMouse; uniform float uScroll;
+uniform vec4 uB0, uB1;   // glass boxes: centre x, y (device px, y up), half w, half h
+uniform vec2 uR;         // their corner radii
 mat2 rot(float a){ float c = cos(a), s = sin(a); return mat2(c, -s, s, c); }
 
 // kaleidoscopic fold: crystal facets, plus the distance to the nearest fold line
@@ -76,8 +78,8 @@ float lightAt(vec2 p, float spread){
   return core * smoothstep(-2.4, -.3, p.x) * (1. - smoothstep(.9, 2.2, p.x));
 }
 
-void main(){
-  vec2 uv = (gl_FragCoord.xy - .5 * uRes) / uRes.y;
+vec3 bg(vec2 fc){
+  vec2 uv = (fc - .5 * uRes) / uRes.y;
   float ang = .60 + (uMouse.y - .5) * .18;               // bottom left to top right
   vec2 p = rot(ang) * (uv + vec2(.18, .30));
   float e;
@@ -109,8 +111,52 @@ void main(){
 
   c = 1. - exp(-c * 1.5);
   c *= 1. - .55 * dot(uv * .8, uv * .8);                                       // vignette
-  vec3 bg = vec3(.0196, .0431, .0863);
-  gl_FragColor = vec4(bg + c * (1. - bg), 1.);
+  vec3 b0 = vec3(.0196, .0431, .0863);
+  return b0 + c * (1. - b0);
+}
+
+// liquid glass: a superellipse box that bends the light behind it inwards at the rim
+float sdBox(vec2 p, vec2 b, float r){
+  r = min(r, min(b.x, b.y));
+  vec2 q = abs(p) - b + r;
+  vec2 m = max(q, 0.);
+  return pow(pow(m.x, 4.) + pow(m.y, 4.), .25) + min(max(q.x, q.y), 0.) - r;
+}
+float field(vec2 fc){ return min(sdBox(fc - uB0.xy, uB0.zw, uR.x), sdBox(fc - uB1.xy, uB1.zw, uR.y)); }
+
+void main(){
+  vec2 fc = gl_FragCoord.xy;
+  vec3 base = bg(fc);
+  float d = field(fc);
+  if (d > 2.) { gl_FragColor = vec4(base, 1.); return; }
+
+  vec2 g = vec2(field(fc + vec2(1., 0.)) - field(fc - vec2(1., 0.)), field(fc + vec2(0., 1.)) - field(fc - vec2(0., 1.)));
+  g /= length(g) + 1e-5;
+  bool first = sdBox(fc - uB0.xy, uB0.zw, uR.x) < sdBox(fc - uB1.xy, uB1.zw, uR.y);
+  vec4 box = first ? uB0 : uB1;
+  float edge = max(min(120. * uRes.y / 900., min(box.z, box.w) * .9), 2.);
+  float depth = clamp(-d / edge, 0., 1.);
+  float bend = pow(1. - depth, 2.);
+
+  vec3 col = vec3(0.);
+  for (int ch = 0; ch < 3; ch++){
+    float s = 1. + (float(ch) - 1.) * .06;
+    vec2 pos = box.xy + (fc - box.xy) * .97 - g * bend * edge * .58 * s;
+    col[ch] = bg(pos)[ch];
+  }
+  float lum = dot(col, vec3(.3, .55, .15));
+  col = mix(vec3(lum), col, 1.12);
+  col *= 1. - .10 * exp(-max(-d, 0.) / (edge * .25));
+  float key = pow(max(dot(g, normalize(vec2(-.55, .83))), 0.), 2.5);
+  float back = pow(max(dot(g, normalize(vec2(.55, -.83))), 0.), 3.);
+  float px = uRes.y / 900.;
+  float inner = 1. - smoothstep(0., 2.2 * px, abs(d + 4. * px));
+  col += vec3(.95, .97, 1.) * inner * (key * .55 + back * .22);
+  float line = 1. - smoothstep(0., 1.2 * px, abs(d + .7 * px));
+  col = mix(col, vec3(.93, .95, .98), line * (.28 + .55 * key));
+
+  float m = clamp(.5 - d, 0., 1.);
+  gl_FragColor = vec4(mix(base, col, m), 1.);
 }`;
 
   function initGL() {
@@ -125,7 +171,7 @@ void main(){
     const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf);
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
     const loc = gl.getAttribLocation(pr, 'a'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
-    ['uRes', 'uTime', 'uMouse', 'uScroll'].forEach(n => (U[n] = gl.getUniformLocation(pr, n)));
+    ['uRes', 'uTime', 'uMouse', 'uScroll', 'uB0', 'uB1', 'uR'].forEach(n => (U[n] = gl.getUniformLocation(pr, n)));
     return true;
   }
   const hasGL = initGL();
@@ -133,8 +179,8 @@ void main(){
 
   function size() {
     W = innerWidth; H = innerHeight;
-    // the art is soft light, so it renders at a fraction of the screen resolution to keep scrolling smooth
-    const dpr = W < 760 ? .8 : .7;
+    // close to CSS resolution: the glass keyline needs it, the soft light does not need more
+    const dpr = W < 760 ? .85 : 1;
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
     if (hasGL) gl.viewport(0, 0, cv.width, cv.height);
   }
@@ -143,8 +189,20 @@ void main(){
   size();
 
   const root = document.documentElement.style;
+  const glassEls = [$('.nav'), $('.build pre')];
+  const OFF = [-1e5, -1e5, 0, 0];
+  function boxOf(el) {
+    if (!el) return { v: OFF, r: 0 };
+    const b = el.getBoundingClientRect(), k = cv.width / W;
+    if (b.bottom < -20 || b.top > H + 20 || b.width < 2) return { v: OFF, r: 0 };
+    const hw = b.width / 2 * k, hh = b.height / 2 * k;
+    const rad = parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0;
+    return { v: [(b.left + b.width / 2) * k, (H - (b.top + b.height / 2)) * k, hw, hh], r: Math.min(rad * k, hw, hh) };
+  }
   function draw(t) {
     if (!hasGL) return;
+    const A = boxOf(glassEls[0]), B = boxOf(glassEls[1]);
+    gl.uniform4fv(U.uB0, A.v); gl.uniform4fv(U.uB1, B.v); gl.uniform2f(U.uR, A.r, B.r);
     gl.uniform2f(U.uRes, cv.width, cv.height);
     gl.uniform1f(U.uTime, reduce ? 0 : t / 1000);
     gl.uniform2f(U.uMouse, mouse.sx, 1 - mouse.sy);

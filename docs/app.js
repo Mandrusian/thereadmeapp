@@ -214,8 +214,7 @@ void main(){
   const win = $('#appwin'), docEl = $('#demo-doc'), srcEl = $('#demo-src'), status = $('#demo-hint'), pane = $('#pane');
   const insp = $('#insp'), olBtn = $('#ol'), aaBtn = $('#aa');
   const FAMILIES = ['sans', 'serif', 'mono'];
-  let family = 0;
-
+  
   const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   const inline = s => esc(s)
     .replace(/`([^`]+)`/g, '<code>$1</code>')
@@ -239,16 +238,34 @@ void main(){
 
   // one pass over the lines: what kind of row each one is
   function classify() {
-    let inFence = false;
+    let inFence = false, lang = '';
     return docLines.map((line, i) => {
-      if (/^```/.test(line)) {
+      const f = line.match(/^```(\w*)/);
+      if (f) {
         const role = inFence ? 'bot' : 'top';
         inFence = !inFence;
-        return { i, kind: 'fence', role };
+        lang = inFence ? f[1] : '';
+        return { i, kind: 'fence', role, lang: '' };
       }
-      if (inFence) return { i, kind: 'code', role: '' };
-      return { i, kind: 'text', role: '' };
+      if (inFence) return { i, kind: 'code', role: '', lang };
+      return { i, kind: 'text', role: '', lang: '' };
     });
+  }
+
+  function codeWrap(start) {
+    const w = document.createElement('div');
+    w.className = 'cblk';
+    const b = document.createElement('button');
+    b.className = 'cp'; b.type = 'button'; b.textContent = 'Copy';
+    b.addEventListener('click', async e => {
+      e.stopPropagation();
+      const out = [];
+      for (let k = start + 1; k < docLines.length && !/^```/.test(docLines[k]); k++) out.push(docLines[k]);
+      try { await navigator.clipboard.writeText(out.join('\n')); } catch (_) { /* clipboard may be blocked */ }
+      b.textContent = 'Copied'; setTimeout(() => (b.textContent = 'Copy'), 1200);
+    });
+    w.appendChild(b);
+    return w;
   }
 
   function textRow(line, i) {
@@ -262,13 +279,17 @@ void main(){
 
   function paint(focusAt) {
     docEl.textContent = '';
-    classify().forEach(({ i, kind, role }) => {
+    let wrap = null;
+    classify().forEach(({ i, kind, role, lang }) => {
       const line = docLines[i];
       const row = document.createElement('div');
       const editing = mode === 'edit' && i === active;
+      if (kind === 'fence' && role === 'top') { wrap = codeWrap(i); docEl.appendChild(wrap); }
+      const host = wrap || docEl;
+      if (kind === 'fence' && role === 'bot') wrap = null;
       let cls = 'row', html = '';
       if (kind === 'text') { const r = textRow(line, i); cls += ' ' + r.cls; html = r.html; }
-      else { cls += ' cb' + (kind === 'fence' ? ' fence ' + role : '') + (kind === 'code' ? ' ' + (docLines[i - 1] && /^```/.test(docLines[i - 1]) ? '' : '') : ''); html = kind === 'code' ? highlight(line) : ''; }
+      else { cls += ' cb' + (kind === 'fence' ? ' fence ' + role : ''); html = kind === 'code' ? (lang ? highlight(line) : esc(line)) : ''; }
       row.className = cls + (editing ? ' editing' : '') + (mode === 'edit' ? ' edit-ok' : '');
       if (editing) {
         const inp = document.createElement('textarea'); inp.rows = 1; inp.spellcheck = false;
@@ -286,7 +307,7 @@ void main(){
           else if (e.key === 'ArrowDown' && i < docLines.length - 1) { e.preventDefault(); active = i + 1; paint(true); }
         });
         row.appendChild(inp);
-        docEl.appendChild(row);
+        host.appendChild(row);
         fit();
         if (focusAt) { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); }
         return;
@@ -297,7 +318,7 @@ void main(){
         row.addEventListener('click', e => { if (e.target.closest('.tk')) return; active = i; paint(true); });
         row.addEventListener('keydown', e => { if (e.key === 'Enter') { active = i; paint(true); } });
       }
-      docEl.appendChild(row);
+      host.appendChild(row);
     });
     $$('.tk', docEl).forEach(b => b.addEventListener('click', () => {
       const i = +b.dataset.i;
@@ -322,7 +343,7 @@ void main(){
       const b = document.createElement('button');
       b.className = 'l' + m[1].length; b.textContent = m[2];
       b.addEventListener('click', () => {
-        const target = docEl.children[i];
+        const target = $$('.row', docEl)[i];
         if (target) pane.scrollTo({ top: target.offsetTop - 40, behavior: reduce ? 'auto' : 'smooth' });
       });
       insp.appendChild(b);
@@ -331,7 +352,7 @@ void main(){
 
   function setMode(m) {
     if (mode === 'source') docLines = srcEl.value.split('\n');
-    mode = m; active = -1;
+    mode = m; active = -1; win.dataset.mode = m;
     $$('.seg button', win).forEach(b => b.setAttribute('aria-selected', String(b.dataset.mode === m)));
     const src = m === 'source';
     srcEl.hidden = !src; docEl.hidden = src;
@@ -339,12 +360,17 @@ void main(){
   }
   $$('.seg button', win).forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
   srcEl.addEventListener('input', () => { docLines = srcEl.value.split('\n'); stats(); });
-  aaBtn.addEventListener('click', () => {
-    win.classList.remove(FAMILIES[family]);
-    family = (family + 1) % FAMILIES.length;
-    win.classList.add(FAMILIES[family]);
-    aaBtn.setAttribute('aria-label', 'Typeface: ' + FAMILIES[family] + '. Click to change');
-  });
+  const aaMenu = $('#aa-menu');
+  const closeMenu = () => { aaMenu.hidden = true; aaBtn.setAttribute('aria-expanded', 'false'); };
+  aaBtn.addEventListener('click', e => { e.stopPropagation(); aaMenu.hidden = !aaMenu.hidden; aaBtn.setAttribute('aria-expanded', String(!aaMenu.hidden)); });
+  $$('button', aaMenu).forEach(b => b.addEventListener('click', () => {
+    FAMILIES.forEach(f => win.classList.remove(f));
+    win.classList.add(b.dataset.fam);
+    $$('button', aaMenu).forEach(x => x.setAttribute('aria-checked', String(x === b)));
+    closeMenu();
+  }));
+  document.addEventListener('click', closeMenu);
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeMenu(); });
   olBtn.addEventListener('click', () => {
     insp.hidden = !insp.hidden;
     olBtn.setAttribute('aria-pressed', String(!insp.hidden));

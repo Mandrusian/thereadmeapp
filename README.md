@@ -2,6 +2,8 @@
 
 # Readme
 
+Site: https://md.mandrusia.com
+
 A small macOS app that shows markdown files rendered and lets you edit them right there, no split pane.
 
 The file on disk stays plain markdown. The rendered look is only text attributes on top of it, so saving never rewrites your file. Syntax like `**` or `#` is hidden on every line except the one you are typing in, which is when it shows up again.

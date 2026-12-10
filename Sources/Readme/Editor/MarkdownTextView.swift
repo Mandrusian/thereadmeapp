@@ -7,6 +7,7 @@ final class MarkdownTextView: NSTextView {
     var baseURL: URL?
     var onGeometryChange: (() -> Void)?
     var onExitEdit: (() -> Void)?
+    private var lastWidth: CGFloat = 0
     var maxReadingWidth: CGFloat = 720 {
         didSet { if oldValue != maxReadingWidth { updateInsets() } }
     }
@@ -78,9 +79,14 @@ final class MarkdownTextView: NSTextView {
         guard width > 0 else { return }
         let column = min(maxReadingWidth, max(240, width - 64))
         let side = max(32, ((width - column) / 2).rounded())
-        guard abs(textContainerInset.width - side) > 0.5 else { return }
-        textContainerInset = NSSize(width: side, height: 56)
-        onGeometryChange?()
+        let widthChanged = abs(width - lastWidth) > 0.5
+        lastWidth = width
+        if abs(textContainerInset.width - side) > 0.5 {
+            textContainerInset = NSSize(width: side, height: 56)
+            onGeometryChange?()
+        } else if widthChanged {
+            onGeometryChange?()
+        }
     }
 
     // MARK: Editing helpers
@@ -331,13 +337,28 @@ final class MarkdownTextView: NSTextView {
             }
             return
         }
-        if let url = URL(string: raw), let scheme = url.scheme, !scheme.isEmpty {
-            NSWorkspace.shared.open(url)
+        if let url = URL(string: raw), let scheme = url.scheme?.lowercased(), !scheme.isEmpty {
+            // A document must not launch local files or custom schemes by itself.
+            if ["http", "https", "mailto"].contains(scheme) {
+                NSWorkspace.shared.open(url)
+            } else if url.isFileURL {
+                openLocal(url)
+            }
             return
         }
         if let base = baseURL {
             let path = raw.components(separatedBy: "#")[0]
-            if let url = ImageStore.resolve(path, base: base) { NSWorkspace.shared.open(url) }
+            if let url = ImageStore.resolve(path, base: base) { openLocal(url) }
+        }
+    }
+
+    /// Markdown and text files open, anything else is only shown in Finder.
+    private func openLocal(_ url: URL) {
+        let readable: Set<String> = ["md", "markdown", "mdown", "txt"]
+        if readable.contains(url.pathExtension.lowercased()) {
+            NSWorkspace.shared.open(url)
+        } else {
+            NSWorkspace.shared.activateFileViewerSelecting([url])
         }
     }
 
@@ -382,7 +403,12 @@ final class MarkdownTextView: NSTextView {
         let sel = selectedRange()
         let m = (marker as NSString).length
 
-        if sel.location >= m, NSMaxRange(sel) + m <= ns.length,
+        let markerChar = marker.utf16.first ?? 0
+        func char(at i: Int) -> unichar? { (i >= 0 && i < ns.length) ? ns.character(at: i) : nil }
+        // For a single `*`, a neighbouring `*` means bold, so adding italic must not strip it.
+        let partOfLongerRun = m == 1 && (char(at: sel.location - 2) == markerChar || char(at: NSMaxRange(sel) + 1) == markerChar)
+
+        if sel.location >= m, NSMaxRange(sel) + m <= ns.length, !partOfLongerRun,
            ns.substring(with: NSRange(location: sel.location - m, length: m)) == marker,
            ns.substring(with: NSRange(location: NSMaxRange(sel), length: m)) == marker {
             let outer = NSRange(location: sel.location - m, length: sel.length + 2 * m)
@@ -393,7 +419,8 @@ final class MarkdownTextView: NSTextView {
 
         if sel.length >= 2 * m {
             let inner = ns.substring(with: sel)
-            if inner.hasPrefix(marker), inner.hasSuffix(marker) {
+            let doubled = m == 1 && (inner.hasPrefix(marker + marker) || inner.hasSuffix(marker + marker))
+            if !doubled, inner.hasPrefix(marker), inner.hasSuffix(marker) {
                 let stripped = String(inner.dropFirst(marker.count).dropLast(marker.count))
                 replace(sel, with: stripped)
                 setSelectedRange(NSRange(location: sel.location, length: (stripped as NSString).length))

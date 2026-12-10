@@ -20,29 +20,55 @@ final class MarkdownLayoutManager: NSLayoutManager {
     }
 
     override func drawBackground(forGlyphRange glyphsToShow: NSRange, at origin: NSPoint) {
+        // Boxes go under the selection and background colours, everything else on top of them.
+        MainActor.assumeIsolated { renderBlocks(glyphsToShow, origin: origin) }
         super.drawBackground(forGlyphRange: glyphsToShow, at: origin)
-        MainActor.assumeIsolated { render(glyphsToShow, origin: origin) }
+        MainActor.assumeIsolated { renderOverlays(glyphsToShow, origin: origin) }
+    }
+
+    /// Selection and inline code backgrounds: rounded, with a little air between lines.
+    override func fillBackgroundRectArray(_ rectArray: UnsafePointer<NSRect>, count rectCount: Int, forCharacterRange charRange: NSRange, color: NSColor) {
+        color.setFill()
+        for index in 0..<rectCount {
+            let rect = rectArray[index].insetBy(dx: 0, dy: 1.5)
+            NSBezierPath(roundedRect: rect, xRadius: 4, yRadius: 4).fill()
+        }
     }
 
     @MainActor
-    private func render(_ glyphsToShow: NSRange, origin: NSPoint) {
-        guard let storage = textStorage, let container = textContainers.first, storage.length > 0 else { return }
-
+    private func blockRuns(_ glyphsToShow: NSRange, storage: NSTextStorage) -> [(id: String, range: NSRange)] {
         let whole = NSRange(location: 0, length: storage.length)
         let chars = characterRange(forGlyphRange: glyphsToShow, actualGlyphRange: nil)
         var seen = Set<String>()
-
+        var result: [(id: String, range: NSRange)] = []
         for (value, range) in runs(.mdBlock, in: chars, storage: storage) {
             guard let id = value as? String else { continue }
             var full = NSRange()
             _ = storage.attribute(.mdBlock, at: range.location, longestEffectiveRange: &full, in: whole)
-            guard seen.insert(id).inserted,
-                  let rect = blockRect(for: full, origin: origin, container: container) else { continue }
-            drawBlock(id: id, rect: rect)
-            if id.hasPrefix("code"), id == hoveredBlock || id == copiedBlock,
-               let info = storage.attribute(.mdCode, at: full.location, effectiveRange: nil) as? CodeInfo {
-                drawButtons(buttons(for: rect.insetBy(dx: 0, dy: -8), info: info), copied: id == copiedBlock)
-            }
+            if seen.insert(id).inserted { result.append((id, full)) }
+        }
+        return result
+    }
+
+    @MainActor
+    private func renderBlocks(_ glyphsToShow: NSRange, origin: NSPoint) {
+        guard let storage = textStorage, let container = textContainers.first, storage.length > 0 else { return }
+        for block in blockRuns(glyphsToShow, storage: storage) {
+            guard let rect = blockRect(for: block.range, origin: origin, container: container) else { continue }
+            drawBlock(id: block.id, rect: rect)
+        }
+    }
+
+    @MainActor
+    private func renderOverlays(_ glyphsToShow: NSRange, origin: NSPoint) {
+        guard let storage = textStorage, let container = textContainers.first, storage.length > 0 else { return }
+        let chars = characterRange(forGlyphRange: glyphsToShow, actualGlyphRange: nil)
+
+        for block in blockRuns(glyphsToShow, storage: storage) where block.id.hasPrefix("code") {
+            guard block.id == hoveredBlock || block.id == copiedBlock,
+                  let info = storage.attribute(.mdCode, at: block.range.location, effectiveRange: nil) as? CodeInfo,
+                  let rect = blockRect(for: block.range, origin: origin, container: container) else { continue }
+            drawButtons(buttons(for: rect.insetBy(dx: 0, dy: -8), info: info), copied: block.id == copiedBlock)
         }
 
         for (_, range) in runs(.mdBullet, in: chars, storage: storage) {

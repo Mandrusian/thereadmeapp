@@ -494,7 +494,7 @@ final class MarkdownStyler {
     }
 
     private static func attribute(_ name: String, in tag: String) -> String? {
-        let rx = Rx.make("\\b\(name)\\s*=\\s*[\"']([^\"']+)[\"']", [.caseInsensitive])
+        guard let rx = Rx.attributes[name] else { return nil }
         let t = tag as NSString
         guard let m = rx.firstMatch(in: tag, options: [], range: NSRange(location: 0, length: t.length)) else { return nil }
         return t.substring(with: m.range(at: 1))

@@ -20,25 +20,35 @@ enum Outline {
     static func headings(in text: String) -> [Heading] {
         let ns = text as NSString
         var result: [Heading] = []
-        var fence: Character?
+        var fence: (char: Character, count: Int)?
         var index = 0
+        var lines: [String] = []
+        ns.enumerateSubstrings(in: NSRange(location: 0, length: ns.length), options: [.byLines, .substringNotRequired]) { _, range, _, _ in
+            lines.append(ns.substring(with: range))
+        }
+        // Front matter only counts when a closing line exists.
+        var frontMatterEnd: Int?
+        if lines.first?.trimmingCharacters(in: .whitespaces) == "---" {
+            frontMatterEnd = lines.dropFirst().firstIndex { ["---", "..."].contains($0.trimmingCharacters(in: .whitespaces)) }
+        }
 
         ns.enumerateSubstrings(in: NSRange(location: 0, length: ns.length), options: [.byLines, .substringNotRequired]) { _, range, _, _ in
             defer { index += 1 }
             let line = ns.substring(with: range)
             let trimmed = line.drop(while: { $0 == " " })
 
+            if let end = frontMatterEnd, index <= end { return }
             if let open = fence {
-                if trimmed.hasPrefix(String(repeating: open, count: 3)) { fence = nil }
+                let run = trimmed.prefix(while: { $0 == open.char })
+                if run.count >= open.count, trimmed.dropFirst(run.count).allSatisfy({ $0 == " " }) { fence = nil }
                 return
             }
-            if index == 0, line.trimmingCharacters(in: .whitespaces) == "---" {
-                fence = "-"
-                return
-            }
-            if let first = trimmed.first, first == "`" || first == "~", trimmed.hasPrefix(String(repeating: first, count: 3)) {
-                fence = first
-                return
+            if let first = trimmed.first, first == "`" || first == "~" {
+                let run = trimmed.prefix(while: { $0 == first })
+                if run.count >= 3 {
+                    fence = (first, run.count)
+                    return
+                }
             }
 
             var level = 0

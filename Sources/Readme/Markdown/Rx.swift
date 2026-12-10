@@ -19,6 +19,10 @@ enum Rx {
     static let tagOnly = make(#"^\s*(?:<[^>\n]+>\s*)+$"#)
     static let htmlImg = make(#"<img\b[^>]*>"#, [.caseInsensitive])
 
+    static let attributes: [String: NSRegularExpression] = Dictionary(uniqueKeysWithValues: ["src", "alt", "width", "height"].map {
+        ($0, make("\\b\($0)\\s*=\\s*[\"']([^\"']+)[\"']", [.caseInsensitive]))
+    })
+
     // Inline
     static let escape = make(#"\\([\\`*_{}\[\]()#+\-.!|<>~])"#)
     static let codeSpan = make(#"(?<!`)(`+)(?!`)(.+?)(?<!`)\1(?!`)"#)

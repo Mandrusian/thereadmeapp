@@ -117,8 +117,7 @@ h2 { margin: 0 0 22px; font-weight: 300; font-size: clamp(44px, 7vw, 104px); lin
 
 /* app screenshot */
 .shot { margin: 56px 0 0; max-width: 1180px; }
-.shot img { display: block; width: 100%; height: auto; border-radius: 12px; border: 1px solid rgba(255, 255, 255, .14);
-  box-shadow: 0 40px 90px -30px rgba(0, 0, 0, .8); }
+.shot img { display: block; width: 100%; height: auto; filter: drop-shadow(0 40px 60px rgba(0, 0, 0, .65)); }
 @media (max-width: 620px) { .shot { max-width: 420px; } }
 
 /* features */

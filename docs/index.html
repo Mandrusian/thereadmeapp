@@ -21,7 +21,7 @@
     <span>Readme</span>
   </a>
   <nav aria-label="Main">
-    <a href="#try">Try it</a>
+    <a href="#app">The app</a>
     <a href="https://github.com/Mandrusian/thereadmeapp">GitHub</a>
     <a class="pill" href="#get">Download</a>
   </nav>
@@ -42,62 +42,18 @@
 
   <div class="rule" aria-hidden="true"></div>
 
-  <section class="block" id="try" aria-labelledby="try-h">
+  <section class="block" id="app" aria-labelledby="app-h">
     <div class="head">
-      <h2 id="try-h" class="sweep">Try it.</h2>
-      <p>This is the app window rebuilt in a page. Tick a task in Read, click a line in Edit to see its raw markdown, or switch to Source.</p>
+      <h2 id="app-h" class="sweep">The app.</h2>
+      <p>Read, Edit and Source sit in the title bar. The outline slides in from the right. The file stays plain markdown.</p>
     </div>
-    <div class="appwin" id="appwin" data-mode="read">
-      <div class="tb">
-        <span class="lights" aria-hidden="true"><i></i><i></i><i></i></span>
-        <span class="doc-title">README.md</span>
-        <div class="seg" role="tablist" aria-label="Mode">
-          <button role="tab" data-mode="read" aria-selected="true">Read</button>
-          <button role="tab" data-mode="edit" aria-selected="false">Edit</button>
-          <button role="tab" data-mode="source" aria-selected="false">Source</button>
-        </div>
-        <div class="aa-wrap">
-          <button class="tool aa" id="aa" type="button" aria-haspopup="menu" aria-expanded="false" aria-label="Text options"><span class="aa-l"><small>A</small>A</span><svg viewBox="0 0 10 6" width="10" height="6" aria-hidden="true"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-          <div class="menu" id="aa-menu" role="menu" hidden>
-            <button role="menuitemradio" aria-checked="true" data-fam="sans">Sans</button>
-            <button role="menuitemradio" aria-checked="false" data-fam="serif">Serif</button>
-            <button role="menuitemradio" aria-checked="false" data-fam="mono">Mono</button>
-          </div>
-        </div>
-        <button class="tool ol" id="ol" type="button" aria-label="Outline" aria-pressed="true" title="Outline">
-          <svg viewBox="0 0 20 16" width="20" height="16" aria-hidden="true"><g fill="currentColor"><circle cx="2" cy="2.5" r="1.3"/><circle cx="2" cy="8" r="1.3"/><circle cx="2" cy="13.5" r="1.3"/></g><g stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M6 2.5h12M8.5 8H18M6 13.5h12"/></g></svg>
-        </button>
-      </div>
-      <div class="aw-main">
-        <div class="pw">
-          <div class="pane" id="pane">
-            <div class="doc" id="demo-doc" aria-live="off"></div>
-            <textarea id="demo-src" class="doc-src" spellcheck="false" aria-label="Markdown source" hidden></textarea>
-          </div>
-          <div class="status" id="demo-hint" role="status"></div>
-        </div>
-        <aside class="insp" id="insp" aria-label="Outline"></aside>
-      </div>
-    </div>
-
-    <div class="sub" id="code">
-      <h3>Code blocks</h3>
-      <p>Hover one for Copy. Shell, Python, JavaScript, Ruby, PHP, Perl, Lua, Swift, Go and AppleScript blocks also get Run, which asks first and then opens Terminal.</p>
-    </div>
-    <div class="codebox" id="codebox">
-      <div class="code-actions">
-        <button type="button" id="run-btn">Run</button>
-        <button type="button" id="copy-btn">Copy</button>
-      </div>
-<pre><code><span class="c"># build and run</span>
-<span class="k">swift</span> <span class="k">build</span> -c release &amp;&amp; open build/Readme.app</code></pre>
-      <div class="confirm" id="confirm" hidden role="alertdialog" aria-labelledby="confirm-t">
-        <p id="confirm-t">Run this shell code?</p>
-        <p class="dim">It opens in Terminal and runs with your permissions. Only run code you trust.</p>
-        <div><button type="button" class="btn ghost" id="c-cancel">Cancel</button><button type="button" class="btn primary" id="c-run">Run</button></div>
-      </div>
-      <p class="note" id="code-note" role="status"></p>
-    </div>
+    <figure class="shot">
+      <picture>
+        <source media="(max-width: 620px)" srcset="img/app-small.jpg" width="960" height="1520">
+        <source media="(max-width: 1100px)" srcset="img/app-medium.jpg" width="1600" height="1440">
+        <img src="img/app-large.jpg" width="2360" height="1520" loading="lazy" decoding="async" alt="The Readme app showing a markdown document rendered, with Read, Edit and Source in the title bar and the outline open on the right.">
+      </picture>
+    </figure>
   </section>
 
   <div class="rule" aria-hidden="true"></div>

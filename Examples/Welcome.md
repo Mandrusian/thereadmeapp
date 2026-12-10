@@ -5,8 +5,6 @@
 <img src="https://img.shields.io/badge/macOS-15%2B-555555">
 </p>
 
-![build](https://img.shields.io/badge/build-passing-2ea44f) ![license](https://img.shields.io/badge/license-MIT-blue)
-
 A markdown reader where the rendered text is also the editor. Click anywhere and type, the syntax only shows up on the line you are on.
 
 ## Inline

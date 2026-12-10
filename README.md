@@ -9,7 +9,7 @@ The file on disk stays plain markdown. The rendered look is only text attributes
 ## What it does
 
 - Headings, emphasis, links, bare URLs, inline code, strikethrough, quotes, callouts, tables, rules and front matter.
-- Fenced code blocks with light syntax colours.
+- Fenced code blocks with light syntax colours. Hover one for Copy, and Run on shell, Python, JavaScript, Ruby, PHP, Perl, Lua, Swift, Go and AppleScript. Run asks first, then opens the code in Terminal.
 - Task lists you can tick with a click, and Return continues lists and quotes.
 - Images from relative paths and URLs, including badge rows and `<img>` tags in centered html blocks.
 - Read, Edit and Source modes. Read mode lets you select text and click links and checkboxes without changing anything.

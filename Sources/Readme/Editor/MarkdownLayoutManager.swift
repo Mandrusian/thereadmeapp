@@ -4,6 +4,20 @@
 /// code boxes, quote bars, rules, bullets, checkboxes and images.
 final class MarkdownLayoutManager: NSLayoutManager {
     @MainActor var images: ImageStore?
+    @MainActor var hoveredBlock: String?
+    @MainActor var copiedBlock: String?
+
+    struct CodeButton {
+        enum Kind { case copy, run }
+        let kind: Kind
+        let rect: NSRect
+    }
+
+    struct CodeBlockLayout {
+        let id: String
+        let info: CodeInfo
+        let buttons: [CodeButton]
+    }
 
     override func drawBackground(forGlyphRange glyphsToShow: NSRange, at origin: NSPoint) {
         super.drawBackground(forGlyphRange: glyphsToShow, at: origin)
@@ -25,6 +39,10 @@ final class MarkdownLayoutManager: NSLayoutManager {
             guard seen.insert(id).inserted,
                   let rect = blockRect(for: full, origin: origin, container: container) else { continue }
             drawBlock(id: id, rect: rect)
+            if id.hasPrefix("code"), id == hoveredBlock || id == copiedBlock,
+               let info = storage.attribute(.mdCode, at: full.location, effectiveRange: nil) as? CodeInfo {
+                drawButtons(buttons(for: rect.insetBy(dx: 0, dy: -8), info: info), copied: id == copiedBlock)
+            }
         }
 
         for (_, range) in runs(.mdBullet, in: chars, storage: storage) {
@@ -50,6 +68,66 @@ final class MarkdownLayoutManager: NSLayoutManager {
             if let value { out.append((value, r)) }
         }
         return out
+    }
+
+    // MARK: Code buttons
+
+    @MainActor
+    private static let buttonFont = NSFont.systemFont(ofSize: 11, weight: .medium)
+
+    @MainActor
+    private func buttons(for box: NSRect, info: CodeInfo) -> [CodeButton] {
+        var items: [(CodeButton.Kind, String)] = [(.copy, "Copied")]
+        if info.language != nil { items.append((.run, "Run")) }
+        var x = box.maxX - 10
+        var result: [CodeButton] = []
+        for (kind, label) in items {
+            let width = ceil(label.size(withAttributes: [.font: Self.buttonFont]).width) + 16
+            x -= width
+            result.append(CodeButton(kind: kind, rect: NSRect(x: x, y: box.minY + 8, width: width, height: 22)))
+            x -= 6
+        }
+        return result
+    }
+
+    @MainActor
+    private func drawButtons(_ buttons: [CodeButton], copied: Bool) {
+        for button in buttons {
+            let isCopy = button.kind == .copy
+            let label = isCopy ? (copied ? "Copied" : "Copy") : "Run"
+            let path = NSBezierPath(roundedRect: button.rect.insetBy(dx: 0.5, dy: 0.5), xRadius: 6, yRadius: 6)
+            Palette.background.setFill()
+            path.fill()
+            Palette.rule.setStroke()
+            path.lineWidth = 1
+            path.stroke()
+            let attributes: [NSAttributedString.Key: Any] = [
+                .font: Self.buttonFont,
+                .foregroundColor: (isCopy && copied) ? Palette.accent : Palette.secondary
+            ]
+            let size = label.size(withAttributes: attributes)
+            label.draw(at: NSPoint(x: button.rect.midX - size.width / 2, y: button.rect.midY - size.height / 2), withAttributes: attributes)
+        }
+    }
+
+    /// The code block under a point in view coordinates, if any, with its button frames.
+    @MainActor
+    func codeBlock(at point: NSPoint, origin: NSPoint) -> CodeBlockLayout? {
+        guard let storage = textStorage, let container = textContainers.first, storage.length > 0, numberOfGlyphs > 0 else { return nil }
+        let local = NSPoint(x: point.x - origin.x, y: point.y - origin.y)
+        guard local.x >= -4, local.x <= container.size.width + 4 else { return nil }
+        let glyph = glyphIndex(for: local, in: container)
+        guard glyph < numberOfGlyphs else { return nil }
+        let index = characterIndexForGlyph(at: glyph)
+        guard index < storage.length,
+              let info = storage.attribute(.mdCode, at: index, effectiveRange: nil) as? CodeInfo,
+              let id = storage.attribute(.mdBlock, at: index, effectiveRange: nil) as? String else { return nil }
+        var full = NSRange()
+        _ = storage.attribute(.mdBlock, at: index, longestEffectiveRange: &full, in: NSRange(location: 0, length: storage.length))
+        guard let rect = blockRect(for: full, origin: origin, container: container) else { return nil }
+        let box = rect.insetBy(dx: 0, dy: -8)
+        guard box.contains(point) else { return nil }
+        return CodeBlockLayout(id: id, info: info, buttons: buttons(for: box, info: info))
     }
 
     // MARK: Blocks

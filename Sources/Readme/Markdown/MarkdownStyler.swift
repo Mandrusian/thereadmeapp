@@ -300,7 +300,11 @@ final class MarkdownStyler {
         if bodyStart <= bodyEnd {
             let a = lines[bodyStart].range.location
             let b = NSMaxRange(lines[bodyEnd].content)
-            CodeHighlighter.apply(to: storage, string: string, range: NSRange(location: a, length: b - a), lang: fence.lang)
+            let body = NSRange(location: a, length: b - a)
+            CodeHighlighter.apply(to: storage, string: string, range: body, lang: fence.lang)
+            if !fence.frontMatter {
+                storage.addAttribute(.mdCode, value: CodeInfo(lang: fence.lang, code: ns.substring(with: body)), range: block)
+            }
         }
     }
 

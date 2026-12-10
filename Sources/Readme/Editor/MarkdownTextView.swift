@@ -223,6 +223,54 @@ final class MarkdownTextView: NSTextView {
 
     // MARK: Mouse
 
+    // MARK: Code block buttons
+
+    private var hoverArea: NSTrackingArea?
+
+    override func updateTrackingAreas() {
+        super.updateTrackingAreas()
+        if let hoverArea { removeTrackingArea(hoverArea) }
+        let area = NSTrackingArea(rect: .zero, options: [.mouseMoved, .mouseEnteredAndExited, .activeInKeyWindow, .inVisibleRect], owner: self)
+        addTrackingArea(area)
+        hoverArea = area
+    }
+
+    override func mouseMoved(with event: NSEvent) {
+        super.mouseMoved(with: event)
+        setHover(mdLayout.codeBlock(at: convert(event.locationInWindow, from: nil), origin: textContainerOrigin)?.id)
+    }
+
+    override func mouseExited(with event: NSEvent) {
+        super.mouseExited(with: event)
+        setHover(nil)
+    }
+
+    private func setHover(_ id: String?) {
+        guard id != mdLayout.hoveredBlock else { return }
+        mdLayout.hoveredBlock = id
+        needsDisplay = true
+    }
+
+    private func pressCodeButton(at point: NSPoint) -> Bool {
+        guard let hit = mdLayout.codeBlock(at: point, origin: textContainerOrigin),
+              hit.id == mdLayout.hoveredBlock,
+              let button = hit.buttons.first(where: { $0.rect.contains(point) }) else { return false }
+        switch button.kind {
+        case .copy:
+            CodeRunner.copy(hit.info.code)
+            mdLayout.copiedBlock = hit.id
+            needsDisplay = true
+            Task { @MainActor [weak self] in
+                try? await Task.sleep(for: .seconds(1.2))
+                self?.mdLayout.copiedBlock = nil
+                self?.needsDisplay = true
+            }
+        case .run:
+            CodeRunner.run(hit.info, workingDirectory: baseURL)
+        }
+        return true
+    }
+
     override func cancelOperation(_ sender: Any?) {
         let sel = selectedRange()
         if sel.length > 0 {
@@ -238,6 +286,7 @@ final class MarkdownTextView: NSTextView {
 
     override func mouseDown(with event: NSEvent) {
         let point = convert(event.locationInWindow, from: nil)
+        if pressCodeButton(at: point) { return }
         if event.clickCount == 1, let index = character(at: point), let storage = textStorage {
             let link = storage.attribute(.mdURL, at: index, effectiveRange: nil) as? String
             let plain = event.modifierFlags.intersection([.command, .shift, .option, .control]).isEmpty

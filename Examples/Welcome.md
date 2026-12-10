@@ -28,9 +28,9 @@ Jump to [the table](#tables) or read the [project notes](notes.md).
 
 ### Tasks
 
-- [x] Open a file
+- [ ] Open a file
 - [x] Edit it in place
-- [ ] Click a box to toggle it
+- [x] Click a box to toggle it
 - [ ] Press Return to continue the list
 
 ## Quote

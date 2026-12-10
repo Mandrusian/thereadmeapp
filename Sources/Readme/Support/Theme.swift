@@ -48,4 +48,5 @@ extension NSAttributedString.Key {
     static let mdCheckbox = NSAttributedString.Key("readme.checkbox")
     static let mdBullet = NSAttributedString.Key("readme.bullet")
     static let mdImages = NSAttributedString.Key("readme.images")
+    static let mdCode = NSAttributedString.Key("readme.code")
 }

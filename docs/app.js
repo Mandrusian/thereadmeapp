@@ -115,60 +115,61 @@ vec3 bg(vec2 fc){
   return b0 + c * (1. - b0);
 }
 
-// liquid glass: a superellipse box that bends the light behind it inwards at the rim
-float sdBox(vec2 p, vec2 b, float r){
-  r = min(r, min(b.x, b.y));
-  vec2 q = abs(p) - b + r;
+// liquid glass lens, the same code as the prism warp lab, run once per box.
+// Only the warp size changes: edge, refraction and wobble scale with the box (lab lens: 120, 70 and 6 px at a 222 px half size).
+vec3 tex(vec2 p){ return bg(p); }
+float sdBox(vec2 p, vec2 hb, float rad){
+  float r = min(rad, min(hb.x, hb.y));
+  vec2 q = abs(p) - hb + r;
   vec2 m = max(q, 0.);
   return pow(pow(m.x, 4.) + pow(m.y, 4.), .25) + min(max(q.x, q.y), 0.) - r;
 }
-float field(vec2 fc){ return min(sdBox(fc - uB0.xy, uB0.zw, uR.x), sdBox(fc - uB1.xy, uB1.zw, uR.y)); }
-
-void main(){
-  vec2 fc = gl_FragCoord.xy;
-  vec3 base = bg(fc);
-  float d = field(fc);
-  if (d > 2.) { gl_FragColor = vec4(base, 1.); return; }
-
-  vec2 g = vec2(field(fc + vec2(1., 0.)) - field(fc - vec2(1., 0.)), field(fc + vec2(0., 1.)) - field(fc - vec2(0., 1.)));
+vec3 lens(vec2 fc, vec4 G, float rad, vec3 base, out float m){
+  vec2 q = fc - G.xy;
+  float d = sdBox(q, G.zw, rad);
+  m = clamp(.5 - d, 0., 1.);
+  if (d > 2.) return base;
+  float edgeW = min(120., min(G.z, G.w) * .95);
+  float sc = edgeW / 120.;
+  float refr = 70. * sc, wobPx = 6. * sc, blur = .6;
+  vec2 g = vec2(sdBox(q + vec2(1., 0.), G.zw, rad) - sdBox(q - vec2(1., 0.), G.zw, rad),
+                sdBox(q + vec2(0., 1.), G.zw, rad) - sdBox(q - vec2(0., 1.), G.zw, rad));
   g /= length(g) + 1e-5;
-  bool first = sdBox(fc - uB0.xy, uB0.zw, uR.x) < sdBox(fc - uB1.xy, uB1.zw, uR.y);
-  vec4 box = first ? uB0 : uB1;
-  // same lens as the prism warp demo, with every size scaled to the box it sits on
-  float mh = min(box.z, box.w);
-  float edge = max(mh * .54, 10.);
-  float depth = clamp(-d / edge, 0., 1.);
+  float depth = clamp(-d / edgeW, 0., 1.);
   float bend = pow(1. - depth, 2.);
-  vec2 q = fc - box.xy;
-  float fk = 186. / mh;                                           // wobble frequency follows the box size
-  vec2 wob = vec2(sin(q.y * .019 * fk) + sin((q.x + q.y) * .011 * fk),
-                  sin(q.x * .016 * fk) + sin((q.y - q.x) * .013 * fk)) * mh * .027 * smoothstep(0., .8, depth);
-
+  vec2 wob = vec2(sin(fc.y * .019 / sc) + sin((fc.x + fc.y) * .011 / sc),
+                  sin(fc.x * .016 / sc) + sin((fc.y - fc.x) * .013 / sc)) * wobPx * smoothstep(0., .8, depth);
   vec3 col = vec3(0.);
   for (int ch = 0; ch < 3; ch++){
     float s = 1. + (float(ch) - 1.) * .06;
-    vec2 pos = box.xy + q * .96 - g * bend * edge * .583 * s + wob;
+    vec2 pos = G.xy + q * .96 - g * bend * refr * s + wob;
     float acc = 0.;
     for (int t = 0; t < 5; t++){
       float a = 6.2832 * float(t) / 5.;
-      acc += bg(pos + vec2(cos(a), sin(a)) * .75)[ch];
+      acc += tex(pos + vec2(cos(a), sin(a)) * blur)[ch];
     }
     col[ch] = acc / 5.;
   }
   float lum = dot(col, vec3(.3, .55, .15));
   col = mix(vec3(lum), col, 1.12);
   col = col + .05 * (vec3(1.) - col) * .5 * smoothstep(.05, .5, lum);
-  col *= 1. - .10 * exp(-max(-d, 0.) / (edge * .25));
+  col *= 1. - .10 * exp(-max(-d, 0.) / (edgeW * .25));
   float key = pow(max(dot(g, normalize(vec2(-.55, .83))), 0.), 2.5);
   float back = pow(max(dot(g, normalize(vec2(.55, -.83))), 0.), 3.);
-  float px = uRes.y / 900.;
-  float inner = 1. - smoothstep(0., 2.2 * px, abs(d + 4. * px));
+  float inner = 1. - smoothstep(0., 2.2, abs(d + 4.));
   col += vec3(.95, .97, 1.) * inner * (key * .55 + back * .22);
-  float line = 1. - smoothstep(0., 1.2 * px, abs(d + .7 * px));
+  float line = 1. - smoothstep(0., 1.2, abs(d + .7));
   col = mix(col, vec3(.93, .95, .98), line * (.28 + .55 * key));
+  return col;
+}
 
-  float m = clamp(.5 - d, 0., 1.);
-  gl_FragColor = vec4(mix(base, col, m), 1.);
+void main(){
+  vec2 fc = gl_FragCoord.xy;
+  vec3 base = bg(fc), c = base;
+  float m0, m1;
+  c = mix(c, lens(fc, uB0, uR.x, base, m0), m0);
+  c = mix(c, lens(fc, uB1, uR.y, base, m1), m1);
+  gl_FragColor = vec4(c, 1.);
 }`;
 
   function initGL() {

@@ -31,7 +31,7 @@
   <section class="hero" id="top">
     <div class="hero-copy">
       <h1><span class="line"><span>Markdown</span></span><span class="line"><span>that's editable</span></span><span class="line"><span>while you read.</span></span></h1>
-      <p class="lede">Readme is a macOS app for <code>.md</code> files. It shows them rendered and you edit on the same page, no split pane. The file on disk stays plain markdown.</p>
+      <p class="lede">Readme is an app for editing and rendering <code>.md</code> files.</p>
       <div class="cta">
         <a class="btn primary" href="https://github.com/Mandrusian/thereadmeapp/releases/latest">Download for macOS</a>
         <a class="btn ghost" href="https://github.com/Mandrusian/thereadmeapp">Source</a>
@@ -61,18 +61,15 @@
   <section class="block" id="get" aria-labelledby="get-h">
     <div class="head">
       <h2 id="get-h" class="sweep">Get it.</h2>
-      <p>The release is a zip. It is ad-hoc signed and not notarized, so the first launch needs right-click, then Open. I only built it for Apple Silicon and have not tested it on Intel.</p>
+      <p>It is released as a zip. This command downloads it if needed, installs it and clears the macOS quarantine flag so it opens.</p>
       <div class="cta">
         <a class="btn primary" href="https://github.com/Mandrusian/thereadmeapp/releases/latest">Latest release</a>
         <a class="btn ghost" href="https://github.com/Mandrusian/thereadmeapp">Source</a>
       </div>
     </div>
     <div class="build">
-      <p class="dim">Or build it with a Swift 6 toolchain:</p>
-<pre><code>git clone https://github.com/Mandrusian/thereadmeapp
-cd thereadmeapp
-./build.sh &amp;&amp; open build/Readme.app</code></pre>
-      <p class="dim">It also does task checkboxes, tables, callouts, images, an outline sidebar, sans, serif or mono, autosave and tabs. The keys are in the <a href="https://github.com/Mandrusian/thereadmeapp#keys">README</a>.</p>
+      <pre><code>curl -fsSL https://md.mandrusia.com/install.sh | sh</code></pre>
+      <p class="dim">Apple Silicon only. To build it yourself, see the <a href="https://github.com/Mandrusian/thereadmeapp#build">README</a>.</p>
     </div>
   </section>
 </main>

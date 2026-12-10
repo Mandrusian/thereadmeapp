@@ -143,7 +143,7 @@ void main(){
   }
 
   /* ---------- scroll-linked bits ---------- */
-  const stage = $('.stage'), lines = $$('.ln', stage), panel = $('.panel-body', stage), beam = $('.beam', stage);
+  const stage = $('.stage'), lines = stage ? $$('.ln', stage) : [], panel = stage && $('.panel-body', stage), beam = stage && $('.beam', stage);
   const rules = $$('.rule');
 
   function linked() {

@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Readme: markdown, rendered, edited in place</title>
+<meta name="description" content="A small macOS app that shows markdown files rendered and lets you edit them right there. The file on disk stays plain markdown.">
+<meta name="theme-color" content="#050B16">
+<meta name="color-scheme" content="dark">
+<meta name="robots" content="noindex">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<script>document.documentElement.classList.add('js')</script>
+</head>
+<body>
+<canvas id="prism" aria-hidden="true"></canvas>
+<div class="glow" aria-hidden="true"></div>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="nav">
+  <a class="brand" href="#top" aria-label="Readme, top of page">
+    <svg viewBox="0 0 256 256" aria-hidden="true"><rect x="16" y="16" width="224" height="224" fill="#fff"/><g fill="#050B16"><path d="M36.2 160.8L69.0 160.8L69.0 193.6L36.2 193.6Z"/><path d="M78.8 101.8L149.3 101.8L149.3 193.6L134.6 193.6L134.6 116.5L123.1 116.5L123.1 193.6L108.3 193.6L108.3 116.5L96.8 116.5L96.8 193.6L78.8 193.6Z"/><path fill-rule="evenodd" d="M159.2 101.8L200.2 101.8L200.2 62.4L219.8 62.4L219.8 193.6L159.2 193.6ZM178.8 121.4L200.2 121.4L200.2 173.9L178.8 173.9Z"/></g></svg>
+    <span>Readme</span>
+  </a>
+  <nav aria-label="Main">
+    <a href="#try">Try it</a>
+    <a href="#code">Code blocks</a>
+    <a href="#more">Features</a>
+    <a href="https://github.com/Mandrusian/thereadmeapp">GitHub</a>
+    <a class="pill" href="#download">Download</a>
+  </nav>
+</header>
+
+<main id="main">
+  <section class="hero" id="top">
+    <div class="hero-copy">
+      <h1><span class="line"><span>Markdown,</span></span><span class="line"><span>rendered.</span></span></h1>
+      <p class="tag">Edit it where it stands.</p>
+      <p class="lede">A small macOS app that shows your <code>.md</code> files the way they read and lets you edit right there, no split pane. The file on disk stays plain markdown.</p>
+      <div class="cta">
+        <a class="btn primary" href="https://github.com/Mandrusian/thereadmeapp/releases/latest">Download for macOS</a>
+        <a class="btn ghost" href="https://github.com/Mandrusian/thereadmeapp">View source</a>
+      </div>
+      <p class="fine">macOS 15 or newer, Apple Silicon.</p>
+    </div>
+    <p class="scroll-cue" aria-hidden="true">Scroll</p>
+  </section>
+
+  <div class="rule" aria-hidden="true"></div>
+
+  <section class="stage" id="how" aria-labelledby="how-h">
+    <div class="pin">
+      <div class="stage-copy">
+        <h2 id="how-h" class="sweep">Raw in, rendered out.</h2>
+        <p>Every line is plain markdown until the light reaches it. The markers hide on every line except the one your cursor is in, so you read the document and still edit the source.</p>
+        <p class="dim">Scroll to run it.</p>
+      </div>
+      <div class="panel" aria-label="A markdown file turning from source into rendered text">
+        <div class="panel-bar"><span>Welcome.md</span></div>
+        <div class="panel-body">
+          <div class="beam" aria-hidden="true"></div>
+          <div class="ln"><code class="raw"># Readme</code><div class="out"><h3>Readme</h3></div></div>
+          <div class="ln"><code class="raw">A small app for **markdown** files.</code><div class="out"><p>A small app for <b>markdown</b> files.</p></div></div>
+          <div class="ln"><code class="raw">- [x] Tick tasks with a click</code><div class="out"><p class="task done"><i></i>Tick tasks with a click</p></div></div>
+          <div class="ln"><code class="raw">- [ ] Edit in place</code><div class="out"><p class="task"><i></i>Edit in place</p></div></div>
+          <div class="ln"><code class="raw">&gt; Markers hide until you need them.</code><div class="out"><blockquote>Markers hide until you need them.</blockquote></div></div>
+          <div class="ln"><code class="raw">Build with `swift build -c release`.</code><div class="out"><p>Build with <code class="chip">swift build -c release</code>.</p></div></div>
+          <div class="ln"><code class="raw">~~Split panes~~, _plain text on disk_.</code><div class="out"><p><s>Split panes</s>, <em>plain text on disk</em>.</p></div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="rule" aria-hidden="true"></div>
+
+  <section class="block" id="try" aria-labelledby="try-h">
+    <div class="head">
+      <h2 id="try-h" class="sweep">Try the three modes.</h2>
+      <p>Read lets you select and click without changing anything. Edit reveals the source of the line you are on. Source shows the whole file. This is a small web copy of the idea, the app does the same on real files.</p>
+    </div>
+    <div class="demo">
+      <div class="demo-bar">
+        <div class="seg" role="tablist" aria-label="Mode">
+          <button role="tab" data-mode="read" aria-selected="true">Read</button>
+          <button role="tab" data-mode="edit" aria-selected="false">Edit</button>
+          <button role="tab" data-mode="source" aria-selected="false">Source</button>
+        </div>
+        <span class="hint" id="demo-hint">Click a checkbox.</span>
+      </div>
+      <div class="demo-doc" id="demo-doc" aria-live="off"></div>
+      <textarea id="demo-src" class="demo-src" spellcheck="false" aria-label="Markdown source" hidden></textarea>
+    </div>
+  </section>
+
+  <div class="rule" aria-hidden="true"></div>
+
+  <section class="block" id="code" aria-labelledby="code-h">
+    <div class="head">
+      <h2 id="code-h" class="sweep">Copy it. Run it, if you want to.</h2>
+      <p>Hover a fenced block for Copy. Shell, Python, JavaScript, Ruby, PHP, Perl, Lua, Swift, Go and AppleScript blocks also get Run. It always asks first, then opens the code in Terminal.</p>
+    </div>
+    <div class="codebox" id="codebox">
+      <div class="code-actions">
+        <button type="button" id="run-btn">Run</button>
+        <button type="button" id="copy-btn">Copy</button>
+      </div>
+<pre><code><span class="c"># build and run</span>
+<span class="k">swift</span> <span class="k">build</span> -c release &amp;&amp; open build/Readme.app</code></pre>
+      <div class="confirm" id="confirm" hidden role="alertdialog" aria-labelledby="confirm-t">
+        <p id="confirm-t">Run this shell code?</p>
+        <p class="dim">It opens in Terminal and runs with your permissions. Only run code you trust.</p>
+        <div><button type="button" class="btn ghost" id="c-cancel">Cancel</button><button type="button" class="btn primary" id="c-run">Run</button></div>
+      </div>
+      <p class="note" id="code-note" role="status"></p>
+    </div>
+  </section>
+
+  <div class="rule" aria-hidden="true"></div>
+
+  <section class="block" id="more" aria-labelledby="more-h">
+    <div class="head">
+      <h2 id="more-h" class="sweep">Everything else, kept small.</h2>
+    </div>
+    <div class="cols">
+      <ul class="list">
+        <li><b>Rendering</b>Headings, emphasis, links, bare URLs, inline code, strikethrough, quotes, callouts, tables, rules and front matter.</li>
+        <li><b>Tasks</b>Tick a checkbox with a click. Return continues lists and quotes.</li>
+        <li><b>Images</b>Relative paths and URLs, badge rows, and <code>&lt;img&gt;</code> tags in centered html blocks.</li>
+        <li><b>Outline</b>A sidebar of headings, one click to jump.</li>
+        <li><b>Type</b>Sans, serif or mono, zoom, word count and reading time.</li>
+        <li><b>Documents</b>Autosave, versions, tabs and Open Recent from SwiftUI.</li>
+      </ul>
+      <dl class="keys">
+        <div><dt><kbd>⌘B</kbd> <kbd>⌘I</kbd></dt><dd>Bold, italic</dd></div>
+        <div><dt><kbd>⇧⌘M</kbd> <kbd>⇧⌘X</kbd></dt><dd>Code, strikethrough</dd></div>
+        <div><dt><kbd>⌘K</kbd></dt><dd>Link, or paste a URL over a selection</dd></div>
+        <div><dt><kbd>⌘1</kbd> to <kbd>⌘6</kbd></dt><dd>Heading level</dd></div>
+        <div><dt><kbd>⇧⌘L</kbd> <kbd>⌥⌘L</kbd> <kbd>⌘'</kbd></dt><dd>Bullets, tasks, quote</dd></div>
+        <div><dt><kbd>⇧⌘E</kbd></dt><dd>Edit or stop editing</dd></div>
+        <div><dt><kbd>Esc</kbd></dt><dd>Clear selection, then leave edit</dd></div>
+        <div><dt><kbd>⌘/</kbd></dt><dd>Source</dd></div>
+        <div><dt><kbd>⌥⌘O</kbd></dt><dd>Outline</dd></div>
+      </dl>
+    </div>
+  </section>
+
+  <div class="rule" aria-hidden="true"></div>
+
+  <section class="block download" id="download" aria-labelledby="dl-h">
+    <div class="head">
+      <h2 id="dl-h" class="sweep">Get it.</h2>
+      <p>Grab the zip from the latest release, unzip, and move Readme to Applications. The build is ad-hoc signed and not notarized yet, so the first launch needs right-click, then Open. It is an Apple Silicon build and I have not tested it on Intel.</p>
+      <div class="cta">
+        <a class="btn primary" href="https://github.com/Mandrusian/thereadmeapp/releases/latest">Latest release</a>
+        <a class="btn ghost" href="https://github.com/Mandrusian/thereadmeapp">Source on GitHub</a>
+      </div>
+    </div>
+    <div class="build">
+      <p class="dim">Or build it yourself, Swift 6 toolchain and macOS 15:</p>
+<pre><code>git clone https://github.com/Mandrusian/thereadmeapp
+cd thereadmeapp
+./build.sh &amp;&amp; open build/Readme.app</code></pre>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <span>Readme</span>
+  <a href="https://github.com/Mandrusian/thereadmeapp">GitHub</a>
+  <a href="https://github.com/Mandrusian/thereadmeapp/releases">Releases</a>
+</footer>
+
+<script src="app.js"></script>
+</body>
+</html>

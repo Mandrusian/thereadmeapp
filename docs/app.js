@@ -119,10 +119,12 @@ vec3 bg(vec2 fc){
 // Only the warp size changes: edge, refraction and wobble scale with the box (lab lens: 120, 70 and 6 px at a 222 px half size).
 vec3 tex(vec2 p){ return bg(p); }
 float sdBox(vec2 p, vec2 hb, float rad){
+  bool circ = rad < 0.;   // negative radius: plain circular corners
+  rad = abs(rad);
   float r = min(rad, min(hb.x, hb.y));
   vec2 q = abs(p) - hb + r;
   vec2 m = max(q, 0.);
-  float n = r >= min(hb.x, hb.y) - .5 ? length(m) : pow(pow(m.x, 4.) + pow(m.y, 4.), .25);   // full-height radius = a true pill
+  float n = (circ || r >= min(hb.x, hb.y) - .5) ? length(m) : pow(pow(m.x, 4.) + pow(m.y, 4.), .25);   // full-height radius = a true pill
   return n + min(max(q.x, q.y), 0.) - r;
 }
 vec3 lens(vec2 fc, vec4 G, float rad, vec3 base, out float m){
@@ -218,8 +220,8 @@ void main(){
     const u = {}; ['uRes', 'uTime', 'uMouse', 'uScroll', 'uB1', 'uR', 'uOrg', 'uFade'].forEach(n => (u[n] = g.getUniformLocation(p, n)));
     let rectEl = el;
     if (wrapIt) {
-      rectEl = document.createElement('div'); rectEl.className = 'glass-wrap';
-      el.parentNode.insertBefore(rectEl, el); rectEl.appendChild(el); rectEl.insertBefore(c, el);
+      rectEl = el.parentNode;
+      rectEl.insertBefore(c, el);
     } else el.insertBefore(c, el.firstChild);
     boxes.push({ el, rectEl, c, g, u });
   }
@@ -275,12 +277,22 @@ void main(){
       g.uniform2f(u.uMouse, mouse.sx, 1 - mouse.sy);
       g.uniform1f(u.uScroll, clamp(sScroll / H, 0, 4));
       g.uniform4f(u.uB1, (r.left + r.width / 2) * k, (H - (r.top + r.height / 2)) * k, w / 2, h / 2);
-      g.uniform2f(u.uR, 0, Math.min(rad * k, w / 2, h / 2));
+      g.uniform2f(u.uR, 0, -Math.min(rad * k, w / 2, h / 2));
       g.uniform2f(u.uOrg, r.left * k, (H - r.bottom) * k);
       g.uniform1f(u.uFade, parseFloat(cv.style.opacity) || 1);
       g.drawArrays(g.TRIANGLES, 0, 3);
     }
   }
+
+  const copyBtn = $('.copy');
+  if (copyBtn) copyBtn.addEventListener('click', async () => {
+    const text = $('.build pre').textContent.trim();
+    try { await navigator.clipboard.writeText(text); } catch {
+      const ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove();
+    }
+    copyBtn.classList.add('done'); copyBtn.setAttribute('aria-label', 'Copied');
+    setTimeout(() => { copyBtn.classList.remove('done'); copyBtn.setAttribute('aria-label', 'Copy command'); }, 1600);
+  });
 
   /* ---------- scroll-linked bits ---------- */
   const stage = $('.stage'), lines = stage ? $$('.ln', stage) : [], panel = stage && $('.panel-body', stage), beam = stage && $('.beam', stage);

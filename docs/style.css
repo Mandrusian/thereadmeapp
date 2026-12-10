@@ -138,8 +138,16 @@ kbd { font-size: 12px; color: var(--text); background: var(--bg-2); border: 1px 
 .download .head { max-width: 680px; }
 .build { margin-top: 56px; max-width: 760px; }
 .glass-wrap { position: relative; margin: 12px 0 0; }
+.copy { position: absolute; z-index: 2; top: 50%; right: 14px; width: 44px; height: 44px; margin-top: -22px; display: grid; place-items: center; padding: 0; cursor: pointer;
+  border: 0; border-radius: 9999px; background: rgba(255, 255, 255, .08); color: #fff; transition: transform .35s cubic-bezier(.34, 1.56, .64, 1), background .2s; }
+.copy:hover { background: rgba(255, 255, 255, .18); transform: scale(1.06); }
+.copy:active { transform: scale(.92); transition-duration: .12s; }
+.copy svg { grid-area: 1 / 1; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.copy .i-ok { display: none; }
+.copy.done .i-copy { display: none; }
+.copy.done .i-ok { display: block; }
 .glass-cv { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-.build pre { position: relative; margin: 0; padding: 24px 28px; background: transparent; text-shadow: 0 1px 2px rgba(0, 0, 0, .5); border-radius: 28px; overflow-x: auto; font-size: 14px; line-height: 1.7; }
+.build pre { position: relative; margin: 0; padding: 26px 76px 26px 32px; background: transparent; text-shadow: 0 1px 2px rgba(0, 0, 0, .5); border-radius: 30px; overflow-x: auto; font-size: 17px; letter-spacing: .07em; line-height: 1.7; }
 
 footer { display: flex; gap: 28px; align-items: center; padding: 40px var(--pad) 56px; border-top: 1px solid var(--line); font-size: 14px; color: var(--dim); background: var(--bg); }
 footer span { margin-right: auto; color: var(--text); font-weight: 400; }

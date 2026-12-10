@@ -1,0 +1,20 @@
+{
+  "name": "Ember",
+  "appearance": "dark",
+  "font": "serif",
+  "colors": {
+    "background": "#17110F",
+    "text": "#EADBCF",
+    "secondary": "#A8927F",
+    "marker": "#6E5A4C",
+    "accent": "#FF8A4C",
+    "codeText": "#F2B36E",
+    "codeBackground": "#221915",
+    "inlineCodeBackground": "#2B211B",
+    "rule": "#3A2C24",
+    "quoteBar": "#5A4334",
+    "keyword": "#FF7A90",
+    "string": "#B5D17A",
+    "number": "#FFC857"
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "name": "Mint Paper",
+  "appearance": "light",
+  "colors": {
+    "background": "#F4F8F4",
+    "text": "#1B2A22",
+    "secondary": "#55685D",
+    "marker": "#9AB0A2",
+    "accent": "#0E8F63",
+    "codeText": "#0B5E6B",
+    "codeBackground": "#E6EFE8",
+    "inlineCodeBackground": "#DCE8DF",
+    "rule": "#CFDDD3",
+    "quoteBar": "#A9C4B3",
+    "keyword": "#8B3FA6",
+    "string": "#2E7D32",
+    "number": "#B5630E"
+  }
+}

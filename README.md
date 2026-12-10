@@ -18,6 +18,10 @@ The file on disk stays plain markdown. The rendered look is only text attributes
 - Outline sidebar, sans, serif or mono, zoom, word count.
 - Standard document behaviour from SwiftUI: autosave, versions, tabs, Open Recent.
 
+## Settings and themes
+
+Cmd-comma opens Settings. Appearance has translucency, a Liquid Glass word count and a prism style, which is the website's shader on pure black and follows the mouse. Themes imports a theme from a small JSON file. Copy AI Guide gives you a prompt that tells any AI how to write one, and `Examples/Themes/` has two to start from. Imported themes are stored in `~/Library/Application Support/Readme/Themes`.
+
 ## Keys
 
 | Key | Action |

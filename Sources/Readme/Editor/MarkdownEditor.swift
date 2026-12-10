@@ -139,6 +139,9 @@ struct MarkdownEditor: NSViewRepresentable {
 
             styler.style(storage, selection: selection)
             tv.typingAttributes = styler.bodyAttributes
+            tv.insertionPointColor = Palette.accent
+            tv.selectedTextAttributes = [.backgroundColor: Palette.accent.withAlphaComponent(0.25)]
+            tv.needsDisplay = true
 
             lastActive = active
             appliedTheme = theme

@@ -18,6 +18,8 @@ struct Theme: Equatable {
     var family: ReadingFont
     var size: CGFloat
     var source: Bool
+    /// Changes when an imported theme is switched, so the text gets restyled.
+    var paletteID = ""
 
     func font(_ size: CGFloat, weight: NSFont.Weight = .regular, family: ReadingFont? = nil) -> NSFont {
         switch family ?? self.family {

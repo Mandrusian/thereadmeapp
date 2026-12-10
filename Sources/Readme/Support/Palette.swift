@@ -1,21 +1,31 @@
 import AppKit
 
-/// Light and dark colors, resolved at draw time so appearance changes need no restyle.
+/// Colors used by the editor. Built-in ones are light and dark dynamic colors, resolved at draw time.
+/// An imported theme replaces them with its own fixed colors.
 @MainActor
 enum Palette {
-    static let background = dynamic(light: 0xFBFBFA, dark: 0x16181C)
-    static let text = dynamic(light: 0x1C1F24, dark: 0xD7DBE2)
-    static let secondary = dynamic(light: 0x5C6370, dark: 0x9BA2AF)
-    static let marker = dynamic(light: 0xA3A9B5, dark: 0x5E6573)
-    static let accent = dynamic(light: 0x2F55D4, dark: 0x8AA4FF)
-    static let codeText = dynamic(light: 0x0E6B66, dark: 0x74D6C9)
-    static let codeBackground = dynamic(light: 0xEFF1F4, dark: 0x1F2329)
-    static let inlineCodeBackground = dynamic(light: 0xE8EBEF, dark: 0x262B33)
-    static let rule = dynamic(light: 0xDCDFE5, dark: 0x2D323A)
-    static let quoteBar = dynamic(light: 0xC3C9D4, dark: 0x3C434E)
-    static let keyword = dynamic(light: 0x8A3FB5, dark: 0xC79BFF)
-    static let string = dynamic(light: 0x2E7D32, dark: 0x9BD38B)
-    static let number = dynamic(light: 0xB5630E, dark: 0xF0B072)
+    static var background: NSColor { color("background") }
+    static var text: NSColor { color("text") }
+    static var secondary: NSColor { color("secondary") }
+    static var marker: NSColor { color("marker") }
+    static var accent: NSColor { color("accent") }
+    static var codeText: NSColor { color("codeText") }
+    static var codeBackground: NSColor { color("codeBackground") }
+    static var inlineCodeBackground: NSColor { color("inlineCodeBackground") }
+    static var rule: NSColor { color("rule") }
+    static var quoteBar: NSColor { color("quoteBar") }
+    static var keyword: NSColor { color("keyword") }
+    static var string: NSColor { color("string") }
+    static var number: NSColor { color("number") }
+
+    private static let builtIn: [String: NSColor] = Dictionary(uniqueKeysWithValues: PaletteDefaults.table.map {
+        ($0.key, dynamic(light: $0.value.light, dark: $0.value.dark))
+    })
+
+    private static func color(_ key: String) -> NSColor {
+        if let theme = ThemeStore.shared.active { return theme.color(key) }
+        return builtIn[key] ?? .labelColor
+    }
 
     static func dynamic(light: UInt32, dark: UInt32) -> NSColor {
         NSColor(name: nil) { appearance in

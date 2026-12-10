@@ -49,8 +49,7 @@ final class MarkdownTextView: NSTextView {
         isContinuousSpellCheckingEnabled = false
         isGrammarCheckingEnabled = false
 
-        drawsBackground = true
-        backgroundColor = Palette.background
+        drawsBackground = false   // the document view paints the backdrop
         insertionPointColor = Palette.accent
         selectedTextAttributes = [.backgroundColor: Palette.accent.withAlphaComponent(0.25)]
 

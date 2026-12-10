@@ -8,5 +8,7 @@ struct ReadmeApp: App {
         }
         .defaultSize(width: 880, height: 780)
         .commands { AppCommands() }
+
+        Settings { SettingsView() }
     }
 }

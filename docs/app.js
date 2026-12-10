@@ -199,29 +199,34 @@ void main(){
     return true;
   }
   const hasGL = initGL();
-  const boxEl = $('.build pre');
-  let bgl = null, bcv = null, BU = {}, wrap = null;
-  if (hasGL && boxEl) {
-    wrap = document.createElement('div'); wrap.className = 'glass-wrap';
-    boxEl.parentNode.insertBefore(wrap, boxEl); wrap.appendChild(boxEl);
-    bcv = document.createElement('canvas'); bcv.className = 'glass-cv'; bcv.setAttribute('aria-hidden', 'true'); wrap.insertBefore(bcv, boxEl);
-    bgl = bcv.getContext('webgl', { antialias: false, alpha: true, premultipliedAlpha: true });
-    if (bgl) {
-      const mk2 = (t, src) => { const s = bgl.createShader(t); bgl.shaderSource(s, src); bgl.compileShader(s); return bgl.getShaderParameter(s, bgl.COMPILE_STATUS) ? s : (console.warn(bgl.getShaderInfoLog(s)), null); };
-      const v2 = mk2(bgl.VERTEX_SHADER, 'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}'), f2 = mk2(bgl.FRAGMENT_SHADER, FRAG + MAIN2);
-      const p2 = bgl.createProgram();
-      if (v2 && f2) { bgl.attachShader(p2, v2); bgl.attachShader(p2, f2); bgl.linkProgram(p2); }
-      if (v2 && f2 && bgl.getProgramParameter(p2, bgl.LINK_STATUS)) {
-        bgl.useProgram(p2);
-        const b2 = bgl.createBuffer(); bgl.bindBuffer(bgl.ARRAY_BUFFER, b2);
-        bgl.bufferData(bgl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), bgl.STATIC_DRAW);
-        const l2 = bgl.getAttribLocation(p2, 'a'); bgl.enableVertexAttribArray(l2); bgl.vertexAttribPointer(l2, 2, bgl.FLOAT, false, 0, 0);
-        ['uRes', 'uTime', 'uMouse', 'uScroll', 'uB1', 'uR', 'uOrg', 'uFade'].forEach(n => (BU[n] = bgl.getUniformLocation(p2, n)));
-      } else bgl = null;
-    }
-    if (!bgl) { wrap.replaceWith(boxEl); wrap = null; }
+  // every glass box except the fixed nav gets its own canvas inside the page flow, so its edge scrolls with the text
+  const boxes = [];
+  function makeBox(el, host, wrapIt) {
+    const c = document.createElement('canvas'); c.className = 'glass-cv'; c.setAttribute('aria-hidden', 'true');
+    const g = c.getContext('webgl', { antialias: false, alpha: true, premultipliedAlpha: true });
+    if (!g) return;
+    const sh = (t, src) => { const s = g.createShader(t); g.shaderSource(s, src); g.compileShader(s); return g.getShaderParameter(s, g.COMPILE_STATUS) ? s : (console.warn(g.getShaderInfoLog(s)), null); };
+    const v = sh(g.VERTEX_SHADER, 'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}'), f = sh(g.FRAGMENT_SHADER, FRAG + MAIN2);
+    if (!v || !f) return;
+    const p = g.createProgram(); g.attachShader(p, v); g.attachShader(p, f); g.linkProgram(p);
+    if (!g.getProgramParameter(p, g.LINK_STATUS)) return;
+    g.useProgram(p);
+    g.bindBuffer(g.ARRAY_BUFFER, g.createBuffer());
+    g.bufferData(g.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), g.STATIC_DRAW);
+    const l = g.getAttribLocation(p, 'a'); g.enableVertexAttribArray(l); g.vertexAttribPointer(l, 2, g.FLOAT, false, 0, 0);
+    const u = {}; ['uRes', 'uTime', 'uMouse', 'uScroll', 'uB1', 'uR', 'uOrg', 'uFade'].forEach(n => (u[n] = g.getUniformLocation(p, n)));
+    let rectEl = el;
+    if (wrapIt) {
+      rectEl = document.createElement('div'); rectEl.className = 'glass-wrap';
+      el.parentNode.insertBefore(rectEl, el); rectEl.appendChild(el); rectEl.insertBefore(c, el);
+    } else el.insertBefore(c, el.firstChild);
+    boxes.push({ el, rectEl, c, g, u });
   }
-  document.documentElement.classList.toggle('no-gl', !hasGL || (!!boxEl && !bgl));
+  if (hasGL) {
+    const pre = $('.build pre'); if (pre) makeBox(pre, null, true);
+    $$('.btn, .nav nav .pill').forEach(el => makeBox(el, null, false));
+  }
+  document.documentElement.classList.toggle('no-gl', !hasGL);
 
   function size() {
     W = innerWidth; H = innerHeight;
@@ -257,21 +262,23 @@ void main(){
     drawBox(t);
   }
   function drawBox(t) {
-    if (!bgl || !wrap) return;
-    const b = wrap.getBoundingClientRect(), k = cv.width / W;
-    if (b.bottom < -20 || b.top > H + 20) return;
-    const w = Math.max(1, Math.round(b.width * k)), h = Math.max(1, Math.round(b.height * k));
-    if (bcv.width !== w || bcv.height !== h) { bcv.width = w; bcv.height = h; bgl.viewport(0, 0, w, h); }
-    const rad = parseFloat(getComputedStyle(boxEl).borderTopLeftRadius) || 0;
-    bgl.uniform2f(BU.uRes, cv.width, cv.height);
-    bgl.uniform1f(BU.uTime, reduce ? 0 : t / 1000);
-    bgl.uniform2f(BU.uMouse, mouse.sx, 1 - mouse.sy);
-    bgl.uniform1f(BU.uScroll, clamp(sScroll / H, 0, 4));
-    bgl.uniform4f(BU.uB1, (b.left + b.width / 2) * k, (H - (b.top + b.height / 2)) * k, w / 2, h / 2);
-    bgl.uniform2f(BU.uR, 0, Math.min(rad * k, w / 2, h / 2));
-    bgl.uniform2f(BU.uOrg, b.left * k, (H - b.bottom) * k);
-    bgl.uniform1f(BU.uFade, parseFloat(cv.style.opacity) || 1);
-    bgl.drawArrays(bgl.TRIANGLES, 0, 3);
+    const k = cv.width / W;
+    for (const o of boxes) {
+      const r = o.rectEl.getBoundingClientRect();
+      if (r.bottom < -20 || r.top > H + 20 || r.width < 2) continue;
+      const w = Math.max(1, Math.round(r.width * k)), h = Math.max(1, Math.round(r.height * k)), g = o.g, u = o.u;
+      if (o.c.width !== w || o.c.height !== h) { o.c.width = w; o.c.height = h; g.viewport(0, 0, w, h); }
+      const rad = parseFloat(getComputedStyle(o.el).borderTopLeftRadius) || 0;
+      g.uniform2f(u.uRes, cv.width, cv.height);
+      g.uniform1f(u.uTime, reduce ? 0 : t / 1000);
+      g.uniform2f(u.uMouse, mouse.sx, 1 - mouse.sy);
+      g.uniform1f(u.uScroll, clamp(sScroll / H, 0, 4));
+      g.uniform4f(u.uB1, (r.left + r.width / 2) * k, (H - (r.top + r.height / 2)) * k, w / 2, h / 2);
+      g.uniform2f(u.uR, 0, Math.min(rad * k, w / 2, h / 2));
+      g.uniform2f(u.uOrg, r.left * k, (H - r.bottom) * k);
+      g.uniform1f(u.uFade, parseFloat(cv.style.opacity) || 1);
+      g.drawArrays(g.TRIANGLES, 0, 3);
+    }
   }
 
   /* ---------- scroll-linked bits ---------- */

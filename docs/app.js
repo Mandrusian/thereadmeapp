@@ -134,18 +134,30 @@ void main(){
   g /= length(g) + 1e-5;
   bool first = sdBox(fc - uB0.xy, uB0.zw, uR.x) < sdBox(fc - uB1.xy, uB1.zw, uR.y);
   vec4 box = first ? uB0 : uB1;
-  float edge = max(min(120. * uRes.y / 900., min(box.z, box.w) * .9), 2.);
+  // same lens as the prism warp demo, with every size scaled to the box it sits on
+  float mh = min(box.z, box.w);
+  float edge = max(mh * .54, 10.);
   float depth = clamp(-d / edge, 0., 1.);
   float bend = pow(1. - depth, 2.);
+  vec2 q = fc - box.xy;
+  float fk = 186. / mh;                                           // wobble frequency follows the box size
+  vec2 wob = vec2(sin(q.y * .019 * fk) + sin((q.x + q.y) * .011 * fk),
+                  sin(q.x * .016 * fk) + sin((q.y - q.x) * .013 * fk)) * mh * .027 * smoothstep(0., .8, depth);
 
   vec3 col = vec3(0.);
   for (int ch = 0; ch < 3; ch++){
     float s = 1. + (float(ch) - 1.) * .06;
-    vec2 pos = box.xy + (fc - box.xy) * .97 - g * bend * edge * .58 * s;
-    col[ch] = bg(pos)[ch];
+    vec2 pos = box.xy + q * .96 - g * bend * edge * .583 * s + wob;
+    float acc = 0.;
+    for (int t = 0; t < 5; t++){
+      float a = 6.2832 * float(t) / 5.;
+      acc += bg(pos + vec2(cos(a), sin(a)) * .75)[ch];
+    }
+    col[ch] = acc / 5.;
   }
   float lum = dot(col, vec3(.3, .55, .15));
   col = mix(vec3(lum), col, 1.12);
+  col = col + .05 * (vec3(1.) - col) * .5 * smoothstep(.05, .5, lum);
   col *= 1. - .10 * exp(-max(-d, 0.) / (edge * .25));
   float key = pow(max(dot(g, normalize(vec2(-.55, .83))), 0.), 2.5);
   float back = pow(max(dot(g, normalize(vec2(.55, -.83))), 0.), 3.);

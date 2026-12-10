@@ -1,18 +1,17 @@
 # Readme logo
 
-The mark is the extension itself, `.md`, as one block of slab letters. The period is a plain square and the `d` rises above the line like a text cursor. Everything sits on a 16 unit grid with hard corners.
+The mark is the extension itself, `.md`, as white slab letters on a black square. The period is a plain square and the `d` rises above the line like a text cursor. Hard corners, straight edges.
 
 ## Files
 
-- `readme-mark.svg` is the master, one colour, paths only.
-- `variants/` has black and white versions.
-- `app-icon.svg` is the macOS icon, white mark on a black tile with the period in blue (`#6F8BFF`).
+- `readme-mark.svg` is the master, white letters on a black square, paths only.
+- `app-icon.svg` is the macOS icon, the same letters on a rounded black tile.
 - `../Support/AppIcon.icns` is built from `app-icon.svg`.
 
 ## Rules
 
-- Black on white, or white on black. No other colours except the blue period on the app icon.
-- Keep clear space of one period square (40 units of the 256 grid) on every side.
+- Always white letters on black. Do not recolour or invert it.
+- Keep clear space of one period square (about 33 units of the 256 grid) around the black square.
 - Do not go below 24 px wide. Under that the gaps in the `m` close up.
 - Do not round the corners, add shadows, outline it or stretch it.
 

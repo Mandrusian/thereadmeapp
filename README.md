@@ -1,3 +1,5 @@
+<img src="logo/readme-mark.svg" alt="" height="64">
+
 # Readme
 
 A small macOS app that shows markdown files rendered and lets you edit them right there, no split pane.

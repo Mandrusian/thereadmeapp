@@ -16,6 +16,7 @@ final class MarkdownStyler {
     private var ns: NSString = ""
     private var activeLines = NSRange(location: 0, length: 0)
     private var counter = 0
+    private(set) var hasImageLines = false
 
     init(theme: Theme, images: ImageStore) {
         self.theme = theme
@@ -63,6 +64,7 @@ final class MarkdownStyler {
         string = target.string
         ns = string as NSString
         counter = 0
+        hasImageLines = false
 
         let full = NSRange(location: 0, length: ns.length)
         let caret = NSRange(location: min(selection.location, ns.length), length: min(selection.length, max(0, ns.length - selection.location)))
@@ -493,6 +495,7 @@ final class MarkdownStyler {
     }
 
     private func imageLine(_ line: Line, refs: [ImageLine.Ref], centered: Bool) {
+        hasImageLines = true
         let model = ImageLine(refs: refs, centered: centered, base: baseURL)
         let items = ImageLayout.items(for: model, store: images, available: availableWidth)
         let height = ImageLayout.rowHeight(items) + 12

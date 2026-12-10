@@ -22,7 +22,7 @@ struct DocumentView: View {
         }
         .background(Color(nsColor: Palette.background))
         .inspector(isPresented: $showOutline) {
-            OutlineView(headings: Outline.headings(in: document.text)) { heading in
+            OutlineView(text: document.text) { heading in
                 jump = JumpRequest(location: heading.location)
             }
             .inspectorColumnWidth(min: 180, ideal: 220, max: 320)

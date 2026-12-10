@@ -1,10 +1,22 @@
 import SwiftUI
 
 struct OutlineView: View {
-    let headings: [Heading]
+    let text: String
     let onSelect: (Heading) -> Void
 
+    @State private var headings: [Heading] = []
+
     var body: some View {
+        content
+            .task(id: text) {
+                try? await Task.sleep(for: .milliseconds(250))
+                guard !Task.isCancelled else { return }
+                headings = Outline.headings(in: text)
+            }
+    }
+
+    @ViewBuilder
+    private var content: some View {
         if headings.isEmpty {
             Text("No headings yet")
                 .foregroundStyle(.secondary)

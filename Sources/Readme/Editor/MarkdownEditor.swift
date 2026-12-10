@@ -69,6 +69,7 @@ struct MarkdownEditor: NSViewRepresentable {
         var lastJump: UUID?
         var isApplying = false
         private var pendingGeometry = false
+        private var geometryTask: Task<Void, Never>?
 
         init(_ parent: MarkdownEditor) {
             let store = ImageStore()
@@ -83,7 +84,14 @@ struct MarkdownEditor: NSViewRepresentable {
             images.onChange = { [weak self] in self?.restyle(force: true) }
             textView.onGeometryChange = { [weak self] in
                 guard let self else { return }
-                if self.isApplying { self.pendingGeometry = true } else { self.restyle(force: true) }
+                // Width only matters for image rows, so skip the full restyle otherwise and debounce it.
+                guard self.styler.hasImageLines else { return }
+                self.geometryTask?.cancel()
+                self.geometryTask = Task { @MainActor [weak self] in
+                    try? await Task.sleep(for: .milliseconds(150))
+                    guard !Task.isCancelled else { return }
+                    self?.restyle(force: true)
+                }
             }
         }
 

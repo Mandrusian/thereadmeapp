@@ -20,7 +20,7 @@
   if (!reduce) {
     addEventListener('wheel', e => {
       if (e.ctrlKey || e.metaKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
-      if (e.target.closest && e.target.closest('textarea')) return;
+      if (e.target.closest && e.target.closest('textarea, .pane, .insp')) return;
       e.preventDefault();
       const unit = e.deltaMode === 1 ? 32 : e.deltaMode === 2 ? innerHeight : 1;
       target = clamp(target + e.deltaY * unit, 0, maxScroll());
@@ -194,18 +194,27 @@ void main(){
     ));
   }
 
-  /* ---------- demo ---------- */
+  /* ---------- demo: the app window ---------- */
   const SAMPLE = [
-    '# Trip notes',
-    'Packing for **Lisbon**, back _Sunday_.',
-    '- [x] Passport',
-    '- [ ] Charger',
-    '> Check the weather before you go.',
-    'Details are in `notes.md` and on [the site](https://example.com).'
+    '# Readme',
+    'A small app for **markdown** files, with _inline_ `code` and [links](https://github.com/Mandrusian/thereadmeapp).',
+    '## Tasks',
+    '- [x] Tick tasks with a click',
+    '- [ ] Edit in place',
+    '- Plain bullets work too',
+    '> Markers hide until you are on the line.',
+    '## Code',
+    '```swift',
+    'let name = "Readme"',
+    '// prints a greeting',
+    'print("Hello, \\(name)! You have 3 files.")',
+    '```'
   ];
   let docLines = SAMPLE.slice(), mode = 'read', active = -1;
-  const docEl = $('#demo-doc'), srcEl = $('#demo-src'), hint = $('#demo-hint');
-  const HINTS = { read: 'Click a checkbox.', edit: 'Click a line to edit it. Esc leaves it.', source: 'The whole file, as it is on disk.' };
+  const win = $('#appwin'), docEl = $('#demo-doc'), srcEl = $('#demo-src'), status = $('#demo-hint'), pane = $('#pane');
+  const insp = $('#insp'), olBtn = $('#ol'), aaBtn = $('#aa');
+  const FAMILIES = ['sans', 'serif', 'mono'];
+  let family = 0;
 
   const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   const inline = s => esc(s)
@@ -215,24 +224,60 @@ void main(){
     .replace(/~~([^~]+)~~/g, '<s>$1</s>')
     .replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g, '<a href="$2" tabindex="-1">$1</a>');
 
-  function render(line, i) {
+  const TOKEN = /(\/\/.*$)|("(?:[^"\\]|\\.)*")|\b(let|var|func|struct|class|return|if|else|for|in|import)\b|\b(\d+)\b/g;
+  function highlight(line) {
+    let out = '', last = 0, m;
+    TOKEN.lastIndex = 0;
+    while ((m = TOKEN.exec(line))) {
+      out += esc(line.slice(last, m.index));
+      const cls = m[1] ? 'cm' : m[2] ? 'st' : m[3] ? 'kw' : 'nm';
+      out += `<span class="${cls}">${esc(m[0])}</span>`;
+      last = m.index + m[0].length;
+    }
+    return out + esc(line.slice(last));
+  }
+
+  // one pass over the lines: what kind of row each one is
+  function classify() {
+    let inFence = false;
+    return docLines.map((line, i) => {
+      if (/^```/.test(line)) {
+        const role = inFence ? 'bot' : 'top';
+        inFence = !inFence;
+        return { i, kind: 'fence', role };
+      }
+      if (inFence) return { i, kind: 'code', role: '' };
+      return { i, kind: 'text', role: '' };
+    });
+  }
+
+  function textRow(line, i) {
     let m;
-    if ((m = line.match(/^(#{1,3}) (.*)$/))) return ['', `<h${m[1].length}>${inline(m[2])}</h${m[1].length}>`];
-    if ((m = line.match(/^- \[( |x)\] (.*)$/))) return ['', `<p><button class="tk${m[1] === 'x' ? ' on' : ''}" data-i="${i}" role="checkbox" aria-checked="${m[1] === 'x'}" aria-label="${esc(m[2])}"></button>${inline(m[2])}</p>`];
-    if ((m = line.match(/^- (.*)$/))) return ['li', `<p>${inline(m[1])}</p>`];
-    if ((m = line.match(/^> ?(.*)$/))) return ['bq', `<blockquote>${inline(m[1])}</blockquote>`];
-    return ['', `<p>${inline(line) || '&nbsp;'}</p>`];
+    if ((m = line.match(/^(#{1,4}) (.*)$/))) { const n = m[1].length; return { cls: 'h' + n, html: `<h${n}>${inline(m[2])}</h${n}>` }; }
+    if ((m = line.match(/^- \[( |x)\] (.*)$/))) return { cls: 'task', html: `<p><button class="tk${m[1] === 'x' ? ' on' : ''}" data-i="${i}" role="checkbox" aria-checked="${m[1] === 'x'}" aria-label="${esc(m[2])}"></button>${inline(m[2])}</p>` };
+    if ((m = line.match(/^- (.*)$/))) return { cls: 'li', html: `<p>${inline(m[1])}</p>` };
+    if ((m = line.match(/^> ?(.*)$/))) return { cls: 'bq', html: `<blockquote>${inline(m[1])}</blockquote>` };
+    return { cls: '', html: `<p>${inline(line) || '&nbsp;'}</p>` };
   }
 
   function paint(focusAt) {
     docEl.textContent = '';
-    docLines.forEach((line, i) => {
+    classify().forEach(({ i, kind, role }) => {
+      const line = docLines[i];
       const row = document.createElement('div');
-      row.className = 'dl';
-      if (mode === 'edit' && i === active) {
-        const inp = document.createElement('input');
+      const editing = mode === 'edit' && i === active;
+      let cls = 'row', html = '';
+      if (kind === 'text') { const r = textRow(line, i); cls += ' ' + r.cls; html = r.html; }
+      else { cls += ' cb' + (kind === 'fence' ? ' fence ' + role : '') + (kind === 'code' ? ' ' + (docLines[i - 1] && /^```/.test(docLines[i - 1]) ? '' : '') : ''); html = kind === 'code' ? highlight(line) : ''; }
+      row.className = cls + (editing ? ' editing' : '') + (mode === 'edit' ? ' edit-ok' : '');
+      if (editing) {
+        const inp = document.createElement('textarea'); inp.rows = 1; inp.spellcheck = false;
+        const lvl = (line.match(/^(#{1,4}) /) || [])[1];
+        if (lvl) inp.className = 'h' + lvl.length;
+        if (kind !== 'text') inp.className = 'mono';
         inp.value = line; inp.setAttribute('aria-label', 'Edit line ' + (i + 1));
-        inp.addEventListener('input', () => { docLines[i] = inp.value; });
+        const fit = () => { inp.style.height = '0'; inp.style.height = inp.scrollHeight + 'px'; };
+        inp.addEventListener('input', () => { docLines[i] = inp.value.replace(/\n/g, ' '); fit(); stats(); });
         inp.addEventListener('keydown', e => {
           if (e.key === 'Escape') { active = -1; paint(); }
           else if (e.key === 'Enter') { e.preventDefault(); docLines.splice(i + 1, 0, ''); active = i + 1; paint(true); }
@@ -242,11 +287,10 @@ void main(){
         });
         row.appendChild(inp);
         docEl.appendChild(row);
+        fit();
         if (focusAt) { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); }
         return;
       }
-      const [cls, html] = render(line, i);
-      row.className = 'dl ' + cls + (mode === 'edit' ? ' edit-ok' : '');
       row.innerHTML = html;
       if (mode === 'edit') {
         row.tabIndex = 0;
@@ -261,19 +305,51 @@ void main(){
       paint();
       const nb = $(`.tk[data-i="${i}"]`, docEl); if (nb) nb.focus();
     }));
+    stats(); outline();
+  }
+
+  function stats() {
+    const words = docLines.join(' ').replace(/[#>*_`~\[\]()-]/g, ' ').split(/\s+/).filter(Boolean).length;
+    status.textContent = `${words} words    ${Math.max(1, Math.ceil(words / 200))} min read`;
+  }
+
+  function outline() {
+    if (insp.hidden) return;
+    insp.textContent = '';
+    docLines.forEach((line, i) => {
+      const m = line.match(/^(#{1,4}) (.*)$/);
+      if (!m) return;
+      const b = document.createElement('button');
+      b.className = 'l' + m[1].length; b.textContent = m[2];
+      b.addEventListener('click', () => {
+        const target = docEl.children[i];
+        if (target) pane.scrollTo({ top: target.offsetTop - 40, behavior: reduce ? 'auto' : 'smooth' });
+      });
+      insp.appendChild(b);
+    });
   }
 
   function setMode(m) {
     if (mode === 'source') docLines = srcEl.value.split('\n');
     mode = m; active = -1;
-    $$('.seg button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.mode === m)));
-    hint.textContent = HINTS[m];
+    $$('.seg button', win).forEach(b => b.setAttribute('aria-selected', String(b.dataset.mode === m)));
     const src = m === 'source';
     srcEl.hidden = !src; docEl.hidden = src;
-    if (src) srcEl.value = docLines.join('\n'); else paint();
+    if (src) { srcEl.value = docLines.join('\n'); srcEl.style.height = Math.max(pane.clientHeight - 120, srcEl.scrollHeight) + 'px'; stats(); } else paint();
   }
-  $$('.seg button').forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
-  srcEl.addEventListener('input', () => { docLines = srcEl.value.split('\n'); });
+  $$('.seg button', win).forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
+  srcEl.addEventListener('input', () => { docLines = srcEl.value.split('\n'); stats(); });
+  aaBtn.addEventListener('click', () => {
+    win.classList.remove(FAMILIES[family]);
+    family = (family + 1) % FAMILIES.length;
+    win.classList.add(FAMILIES[family]);
+    aaBtn.setAttribute('aria-label', 'Typeface: ' + FAMILIES[family] + '. Click to change');
+  });
+  olBtn.addEventListener('click', () => {
+    insp.hidden = !insp.hidden;
+    olBtn.setAttribute('aria-pressed', String(!insp.hidden));
+    outline();
+  });
   paint();
 
   /* ---------- code block buttons ---------- */

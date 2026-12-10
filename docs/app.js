@@ -122,7 +122,8 @@ float sdBox(vec2 p, vec2 hb, float rad){
   float r = min(rad, min(hb.x, hb.y));
   vec2 q = abs(p) - hb + r;
   vec2 m = max(q, 0.);
-  return pow(pow(m.x, 4.) + pow(m.y, 4.), .25) + min(max(q.x, q.y), 0.) - r;
+  float n = r >= min(hb.x, hb.y) - .5 ? length(m) : pow(pow(m.x, 4.) + pow(m.y, 4.), .25);   // full-height radius = a true pill
+  return n + min(max(q.x, q.y), 0.) - r;
 }
 vec3 lens(vec2 fc, vec4 G, float rad, vec3 base, out float m){
   vec2 q = fc - G.xy;
